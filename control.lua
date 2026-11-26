@@ -814,12 +814,14 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       end
     elseif insert_target == "modules" then
       ---@cast item_data.item -?
-      if entity.type == "entity-ghost" then
-        -- TODO
-        game.print("ghost module insertion not yet implemented, try again later", {skip = defines.print_skip.never})
-      elseif module_inventory and module_inventory.name--[[@as string]]:find("module") then
+      local inventory_index = type == "beacon" and defines.inventory.beacon_modules or
+        type == "mining-drill" and defines.inventory.mining_drill_modules or
+        type == "lab" and defines.inventory.lab_modules or
+        (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and defines.inventory.crafter_modules
+      local inventory_size = inventory_index and prototype.get_inventory_size(inventory_index, entity.quality)
+      if entity.type == "entity-ghost" and inventory_index and inventory_size ~= 0 then
+        ---@cast inventory_size -?
         valid_entities = valid_entities + 1
-        local inventory_index = module_inventory.index ---@cast inventory_index -?
         local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
         local inventory = {}
         if plan then
@@ -832,7 +834,37 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             end
           end
         end
-        for i = 1, #module_inventory do
+        for i = 1, inventory_size do
+          if not inventory[i] then
+            local requested = add_request_to_entity(entity, {
+              entity = entity,
+              slot = i,
+              inventory = inventory_index,
+              item = item_data.item,
+              count = item_data.count
+            }, 1)
+            requested_items = requested_items + requested
+            item_data.count = item_data.count - requested
+            if item_data.count == 0 then
+              goto continue
+            end
+          end
+        end
+      elseif module_inventory and inventory_index and module_inventory.name--[[@as string]]:find("module") then
+        valid_entities = valid_entities + 1
+        local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
+        local inventory = {}
+        if plan then
+          for _, request in pairs(plan) do
+            for _, inv in pairs(request.items.in_inventory or {}) do
+              ---@cast inv InventoryPosition
+              if inv.inventory == inventory_index then
+                inventory[inv.stack + 1] = request.id.name
+              end
+            end
+          end
+        end
+        for i = 1, inventory_size do
           local stack = module_inventory[i] --[[@as LuaItemStack]]
           inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
           if not inventory[i] then
@@ -842,7 +874,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               inventory = inventory_index,
               item = item_data.item,
               count = item_data.count
-            })
+            }, 1)
             requested_items = requested_items + requested
             item_data.count = item_data.count - requested
             if item_data.count == 0 then
