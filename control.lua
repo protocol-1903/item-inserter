@@ -270,26 +270,26 @@ local function add_request_to_entity(entity, request)
 end
 
 ---@type {[data.RecipeCategoryID]: {[data.ItemID]: LuaRecipePrototype[]}}
-local products_by_category = {} -- a list of all items that can be crafted by this category
+local recipes_by_products_by_category = {} -- a list of all items that can be crafted by this category
 ---@type {[data.RecipeCategoryID]: {[data.ItemID]: RecipeID}}
-local ingredients_by_category = {} -- a list of all items that can used to craft by this category
+local recipes_by_ingredients_by_category = {} -- a list of all items that can used to craft by this category
 
 for _, category in pairs(prototypes.recipe_category) do
-  products_by_category[category.name] = {}
-  ingredients_by_category[category.name] = {}
+  recipes_by_products_by_category[category.name] = {}
+  recipes_by_ingredients_by_category[category.name] = {}
 end
 
 for _, recipe in pairs(prototypes.recipe) do
   for _, category in pairs(recipe.categories) do
     for _, product in pairs(recipe.products) do
       if product.type == "item" then
-        products_by_category[category][product.name] = products_by_category[category][product.name] or {}
-        products_by_category[category][product.name][#products_by_category[category][product.name]+1] = recipe
+        recipes_by_products_by_category[category][product.name] = recipes_by_products_by_category[category][product.name] or {}
+        recipes_by_products_by_category[category][product.name][#recipes_by_products_by_category[category][product.name]+1] = recipe
       end
     end
     for _, ingredient in pairs(recipe.ingredients) do
       if ingredient.type == "item" then
-        ingredients_by_category[category][ingredient.name] = recipe.name
+        recipes_by_ingredients_by_category[category][ingredient.name] = recipe.name
       end
     end
   end
@@ -432,18 +432,18 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             -- make sure the possible recipe doesn't interfere with any existing outputs (or output requests)
             local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
             for category in pairs(entity.prototype.crafting_categories --[[@as table<string,true>]]) do
-              local recipe_name = ingredients_by_category[category][item_data.item]
+              local recipe_name = recipes_by_ingredients_by_category[category][item_data.item]
               if recipe_name then
                 local i = 1
                 for _, product in pairs(prototypes.recipe[recipe_name].products) do
                   if product.type == "item" then
-                    if crafter_output[i].valid_for_read and product.name ~= crafter_output[i].name then
+                    if not crafter_output or i > #crafter_output or (crafter_output[i].valid_for_read and product.name ~= crafter_output[i].name) then
                       goto skip
-                    elseif not crafter_output[i].valid_for_read then
+                    elseif crafter_output and i <= #crafter_output and crafter_output[i].valid_for_read then
                       for _, request in pairs(plan or {}) do
                         for _, inv in pairs(request.items.in_inventory or {}) do
                           ---@cast inv InventoryPosition
-                          if inv.inventory == defines.inventory.crafter_output and inv.stack == i - 1 and request.id.name ~= product then
+                          if inv.inventory == defines.inventory.crafter_output and inv.stack == i - 1 and request.id.name ~= product.name then
                             -- invalid, this item request collides with whats part of the recipe
                             goto skip
                           end
@@ -451,6 +451,21 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                       end
                     end
                     i = i + 1
+                  else
+                    ---@cast product FluidProduct
+                    ---@cast product.fluidbox_index -?
+                    if product.fluidbox_index > entity.fluids_count or (entity.get_fluid(product.fluidbox_index) and entity.get_fluid(product.fluidbox_index).name ~= product.name) then
+                      goto skip
+                    elseif product.fluidbox_index <= entity.fluids_count then
+                      -- might be the right fluid in the wrong fluidbox
+                      local fluidboxes = entity.get_fluid_box_prototype(product.fluidbox_index)
+                      for _, fluidbox in pairs(_G.type(fluidboxes) == "userdata" and fluidboxes or {fluidboxes}) do
+                        ---@cast fluidbox LuaFluidBoxPrototype
+                        if fluidbox.production_type ~= "output" then
+                          goto skip
+                        end
+                      end
+                    end
                   end
                 end
                 add_request_to_entity(entity, {
@@ -494,26 +509,38 @@ script.on_event(defines.events.on_player_selected_area, function (event)
           else
             -- check if it has a valid recipe that produces this item
             for category in pairs(entity.prototype.crafting_categories --[[@as table<string,true>]]) do
-              if products_by_category[category][item_data.item] then
+              if recipes_by_products_by_category[category][item_data.item] then
                 local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
                 -- make sure a valid recipe exists
-                for _, pos_recipe in pairs(products_by_category[category][item_data.item]) do
+                for _, pos_recipe in pairs(recipes_by_products_by_category[category][item_data.item]) do
                   for _, ingredient in pairs(pos_recipe.ingredients) do
                     -- if the ingredients of this possible recipe do not match what is in the machine, it is not valid
-                    if ingredient.type == "item" and crafter_input[1].valid_for_read and crafter_input[1].name ~= ingredient.name then
-                      goto skip
-                    elseif ingredient.type == "item" and plan then
-                      for _, request in pairs(plan or {}) do
-                        for _, inv in pairs(request.items.in_inventory or {}) do
-                          ---@cast inv InventoryPosition
-                          if inv.inventory == defines.inventory.crafter_input and inv.stack == 0 and request.id.name ~= ingredient.name then
-                            -- invalid, this item request collides with whats part of the recipe
-                            goto skip
+                    if ingredient.type == "item" then
+                      if not crafter_input or 1 > #crafter_input or (crafter_input[1].valid_for_read and ingredient.name ~= crafter_input[1].name) then
+                        goto skip
+                      elseif crafter_input and 1 <= #crafter_input and crafter_input[1].valid_for_read then
+                        for _, request in pairs(plan or {}) do
+                          for _, inv in pairs(request.items.in_inventory or {}) do
+                            ---@cast inv InventoryPosition
+                            if inv.inventory == defines.inventory.crafter_input and inv.stack == 0 and request.id.name ~= ingredient.name then
+                              -- invalid, this item request collides with whats part of the recipe
+                              goto skip
+                            end
                           end
                         end
                       end
-                    elseif ingredient.type == "fluid" and entity.fluids_count ~= 0 and entity.get_fluid(1) and entity.get_fluid(1) then
-                      goto skip
+                    else
+                      ---@cast ingredient Ingredient.fluid  
+                      ---@cast ingredient.fluidbox_index -?
+                      if ingredient.fluidbox_index > entity.fluids_count or (entity.get_fluid(ingredient.fluidbox_index) and entity.get_fluid(ingredient.fluidbox_index).name ~= ingredient.name) then
+                        goto skip
+                      elseif ingredient.fluidbox_index <= entity.fluids_count then
+                        -- might be the right fluid in the wrong fluidbox
+                        local fluidbox = entity.get_fluid_box_prototype(ingredient.fluidbox_index)
+                        if not fluidbox or fluidbox.production_type ~= "input" or fluidbox.filter and fluidbox.filter ~= ingredient.name then
+                          goto skip
+                        end
+                      end
                     end
                   end
                   add_request_to_entity(entity, {
