@@ -186,8 +186,11 @@ end)
 
 ---@param entity LuaEntity
 ---@param request {slot: uint, inventory: defines.inventory, item: string, count: uint, quality: string?}
+---@param stack_size uint?
 ---@return uint
-local function add_request_to_entity(entity, request)
+local function add_request_to_entity(entity, request, stack_size)
+  stack_size = stack_size or prototypes.item[request.item].stack_size
+  local request_amt = math.min(stack_size, request.count)
   if entity.type ~= "entity-ghost" then
     local proxy = entity.item_request_proxy
     if proxy then
@@ -196,14 +199,15 @@ local function add_request_to_entity(entity, request)
         if plan.id.name == request.item and plan.id.quality == request.quality then
           for _, inv in pairs(plan.items.in_inventory or {}) do
             if inv.inventory == request.inventory and inv.stack == request.slot - 1 then
-              inv.count = (inv.count or 1) + request.count
+              request_amt = math.min(stack_size, (inv.count or 1) + request_amt) - (inv.count or 1) --[[@as int]]
+              inv.count = request_amt
               goto continue
             end
           end
           plan.items.in_inventory[#plan.items.in_inventory+1] = {
             inventory = request.inventory,
             stack = request.slot - 1,
-            count = request.count
+            count = request_amt
           }
           goto continue
         end
@@ -213,12 +217,12 @@ local function add_request_to_entity(entity, request)
         items = { in_inventory = {{
           inventory = request.inventory,
           stack = request.slot - 1,
-          count = request.count
+          count = request_amt
         }}}
       }
       ::continue::
       proxy.insert_plan = insert_plan
-      return request.count
+      return request_amt
     else
       entity.surface.create_entity{
         name = "item-request-proxy",
@@ -230,11 +234,11 @@ local function add_request_to_entity(entity, request)
           items = { in_inventory = {{
             inventory = request.inventory,
             stack = request.slot - 1,
-            count = request.count
+            count = request_amt
           }}}
         }}
       }
-      return request.count
+      return request_amt
     end
   else
     local insert_plan = entity.insert_plan or {}
@@ -243,14 +247,15 @@ local function add_request_to_entity(entity, request)
         for _, inv in pairs(plan.items.in_inventory or {}) do
           ---@cast inv InventoryPosition
           if inv.inventory == request.inventory and inv.stack == request.slot - 1 then
-            inv.count = (inv.count or 1) + request.count
+            request_amt = math.min(stack_size, (inv.count or 1) + request_amt) - (inv.count or 1) --[[@as int]]
+            inv.count = request_amt
             goto continue
           end
         end
         plan.items.in_inventory[#plan.items.in_inventory + 1] = {
           inventory = request.inventory,
           stack = request.slot - 1,
-          count = request.count
+          count = request_amt
         }
         goto continue
       end
@@ -260,12 +265,12 @@ local function add_request_to_entity(entity, request)
       items = { in_inventory = {{
         inventory = request.inventory,
         stack = request.slot - 1,
-        count = request.count
+        count = request_amt
       }}}
     }
     ::continue::
     entity.insert_plan = insert_plan
-    return request.count
+    return request_amt
   end
 end
 
@@ -333,7 +338,8 @@ script.on_event(defines.events.on_player_selected_area, function (event)
     return
   end
 
-  local requests = 0
+  local valid_entities = 0
+  local requested_items = 0
 
   for _, entity in pairs(event.entities) do
 
@@ -381,34 +387,34 @@ script.on_event(defines.events.on_player_selected_area, function (event)
     if insert_target == "general" and item_data.item then
       local item = prototypes.item[item_data.item]
       if not ghost and type == "assembling-machine" and entity.get_recipe() then
+        valid_entities = valid_entities + 1
         local recipe = entity.get_recipe() ---@cast recipe -?
         for i, ingredient in pairs(recipe.ingredients) do
           if ingredient.name == item_data.item and crafter_input.can_insert(item_data.item) then
-            add_request_to_entity(entity, {
+            requested_items = requested_items + add_request_to_entity(entity, {
               entity = entity,
               slot = i,
               inventory = defines.inventory.crafter_input,
               item = item_data.item,
               count = item_data.count
             })
-            requests = requests + 1
           end
         end
         for i, product in pairs(recipe.products) do
           if product.name == item_data.item and crafter_output.can_insert(item_data.item) then
-            add_request_to_entity(entity, {
+            requested_items = requested_items + add_request_to_entity(entity, {
               entity = entity,
               slot = i,
               inventory = defines.inventory.crafter_output,
               item = item_data.item,
               count = item_data.count
             })
-            requests = requests + 1
           end
         end
       elseif ghost and type == "assembling-machine" then
         -- TODO
       elseif not ghost and type == "furnace" then
+        valid_entities = valid_entities + 1
         local recipe = entity.get_recipe() ---@cast recipe -?
         local input_priority = player.mod_settings["furnace-input-priority"].value
         local insert_to_output = player.mod_settings["insert-into-furnace-output"].value
@@ -417,14 +423,13 @@ script.on_event(defines.events.on_player_selected_area, function (event)
           if recipe then
             for _, ingredient in pairs(recipe.ingredients) do
               if ingredient.name == item_data.item then
-                add_request_to_entity(entity, {
+                requested_items = requested_items + add_request_to_entity(entity, {
                   entity = entity,
                   slot = 1,
                   inventory = defines.inventory.crafter_input,
                   item = item_data.item,
                   count = item_data.count
                 })
-                requests = requests + 1
                 return true
               end
             end
@@ -468,14 +473,13 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                     end
                   end
                 end
-                add_request_to_entity(entity, {
+                requested_items = requested_items + add_request_to_entity(entity, {
                   entity = entity,
                   slot = 1,
                   inventory = defines.inventory.crafter_input,
                   item = item_data.item,
                   count = item_data.count
                 })
-                requests = requests + 1
                 do return true end
                 ::skip::
               end
@@ -495,14 +499,13 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             for _, product in pairs(recipe.products) do
               if product.type == "item" then i = i + 1 end
               if product.name == item_data.item then
-                add_request_to_entity(entity, {
+                requested_items = requested_items + add_request_to_entity(entity, {
                   entity = entity,
                   slot = i,
                   inventory = defines.inventory.crafter_output,
                   item = item_data.item,
                   count = item_data.count
                 })
-                requests = requests + 1
                 goto continue
               end
             end
@@ -543,14 +546,13 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                       end
                     end
                   end
-                  add_request_to_entity(entity, {
+                  requested_items = requested_items + add_request_to_entity(entity, {
                     entity = entity,
                     slot = 1,
                     inventory = defines.inventory.crafter_output,
                     item = item_data.item,
                     count = item_data.count
                   })
-                  requests = requests + 1
                   goto continue
                   ::skip::
                 end
@@ -570,6 +572,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       elseif not ghost and type == "ammo-turret" and turret_inventory then
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
+            valid_entities = valid_entities + 1
             local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
             local inventory = {}
             if plan then
@@ -586,15 +589,18 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               local stack = turret_inventory[i] --[[@as LuaItemStack]]
               inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
               if inventory[i] == item_data.item or not inventory[i] then
-                add_request_to_entity(entity, {
+                local requested = add_request_to_entity(entity, {
                   entity = entity,
                   slot = i,
                   inventory = defines.inventory.turret_ammo,
                   item = item_data.item,
                   count = item_data.count
                 })
-                requests = requests + 1
-                goto continue
+                requested_items = requested_items + requested
+                item_data.count = item_data.count - requested
+                if item_data.count == 0 then
+                  goto continue
+                end
               end
             end
             goto continue
@@ -603,6 +609,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       elseif ghost and type == "ammo-turret" then
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
+            valid_entities = valid_entities + 1
             local plan = entity.insert_plan ---@cast plan -?
             local inventory = {}
             if plan then
@@ -617,15 +624,18 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             end
             for i = 1, prototype.get_inventory_size(defines.inventory.turret_ammo) do
               if inventory[i] == item_data.item or not inventory[i] then
-                add_request_to_entity(entity, {
+                local requested = add_request_to_entity(entity, {
                   entity = entity,
                   slot = i,
                   inventory = defines.inventory.turret_ammo,
                   item = item_data.item,
                   count = item_data.count
                 })
-                requests = requests + 1
-                goto continue
+                requested_items = requested_items + requested
+                item_data.count = item_data.count - requested
+                if item_data.count == 0 then
+                  goto continue
+                end
               end
             end
             goto continue
@@ -634,6 +644,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       elseif not ghost and type == "artillery-turret" then
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
+            valid_entities = valid_entities + 1
             local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
             local inventory = {}
             if plan then
@@ -650,15 +661,18 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               local stack = turret_inventory[i] --[[@as LuaItemStack]]
               inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
               if inventory[i] == item_data.item or not inventory[i] then
-                add_request_to_entity(entity, {
+                local requested = add_request_to_entity(entity, {
                   entity = entity,
                   slot = i,
                   inventory = defines.inventory.artillery_turret_ammo,
                   item = item_data.item,
                   count = item_data.count
-                })
-                requests = requests + 1
-                goto continue
+                }, prototype.ammo_stack_limit)
+                requested_items = requested_items + requested
+                item_data.count = item_data.count - requested
+                if item_data.count == 0 then
+                  goto continue
+                end
               end
             end
             goto continue
@@ -667,6 +681,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       elseif ghost and type == "artillery-turret" then
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
+            valid_entities = valid_entities + 1
             local plan = entity.insert_plan ---@cast plan -?
             local inventory = {}
             if plan then
@@ -681,15 +696,18 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             end
             for i = 1, prototype.get_inventory_size(defines.inventory.artillery_turret_ammo) do
               if inventory[i] == item_data.item or not inventory[i] then
-                add_request_to_entity(entity, {
+                local requested = add_request_to_entity(entity, {
                   entity = entity,
                   slot = i,
                   inventory = defines.inventory.artillery_turret_ammo,
                   item = item_data.item,
                   count = item_data.count
-                })
-                requests = requests + 1
-                goto continue
+                }, prototype.ammo_stack_limit)
+                requested_items = requested_items + requested
+                item_data.count = item_data.count - requested
+                if item_data.count == 0 then
+                  goto continue
+                end
               end
             end
             goto continue
@@ -702,18 +720,18 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       end
     elseif insert_target == "general" and not item_data.item then
       if entity.type == "assembling-machine" and entity.get_recipe() then
+        valid_entities = valid_entities + 1
         local recipe = entity.get_recipe() ---@cast recipe -?
         local i = 1
         for _, ingredient in pairs(recipe.ingredients) do
           if ingredient.type == "item" then
-            add_request_to_entity(entity, {
+            requested_items = requested_items + add_request_to_entity(entity, {
               entity = entity,
               slot = i,
               inventory = defines.inventory.crafter_input,
               item = ingredient.name,
               count = item_data.count * ingredient.amount --[[@as int]]
             })
-            requests = requests + 1
             i = i + 1
           end
         end
@@ -731,6 +749,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         -- TODO
         game.print("ghost fuel insertion not yet implemented, try again later", {skip = defines.print_skip.never})
       elseif valid and fuel_inventory and fuel_inventory.name == "fuel" then
+        valid_entities = valid_entities + 1
         local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
         local inventory = {}
         if plan then
@@ -748,15 +767,18 @@ script.on_event(defines.events.on_player_selected_area, function (event)
           inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
           inventory[i] = inventory[i] or fuel_inventory.get_filter(i) and fuel_inventory.get_filter(i).name or nil
           if inventory[i] == item_data.item or not inventory[i] then
-            add_request_to_entity(entity, {
+            local requested = add_request_to_entity(entity, {
               entity = entity,
               slot = i,
               inventory = defines.inventory.fuel,
               item = item_data.item,
               count = item_data.count
             })
-            requests = requests + 1
-            goto continue
+            requested_items = requested_items + requested
+            item_data.count = item_data.count - requested
+            if item_data.count == 0 then
+              goto continue
+            end
           end
         end
       end
@@ -766,6 +788,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         -- TODO
         game.print("ghost module insertion not yet implemented, try again later", {skip = defines.print_skip.never})
       elseif module_inventory and module_inventory.name--[[@as string]]:find("module") then
+        valid_entities = valid_entities + 1
         local inventory_index = module_inventory.index ---@cast inventory_index -?
         local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
         local inventory = {}
@@ -783,15 +806,18 @@ script.on_event(defines.events.on_player_selected_area, function (event)
           local stack = module_inventory[i] --[[@as LuaItemStack]]
           inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
           if not inventory[i] then
-            add_request_to_entity(entity, {
+            local requested = add_request_to_entity(entity, {
               entity = entity,
               slot = i,
               inventory = inventory_index,
               item = item_data.item,
               count = item_data.count
             })
-            requests = requests + 1
-            goto continue
+            requested_items = requested_items + requested
+            item_data.count = item_data.count - requested
+            if item_data.count == 0 then
+              goto continue
+            end
           end
         end
       end
@@ -799,7 +825,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
     ::continue::
   end
 
-  if #requests == 0 then
+  if #valid_entities == 0 then
     player.create_local_flying_text{
       create_at_cursor = true,
       text = {"notification.no-valid-entities-selected"}
@@ -807,15 +833,15 @@ script.on_event(defines.events.on_player_selected_area, function (event)
     return
   end
 
-  -- if total_items == 0 then
-  --   player.create_local_flying_text{
-  --     create_at_cursor = true,
-  --     text = {"notification.no-items-requested"}
-  --   }
-  -- else
-  --   player.create_local_flying_text{
-  --     create_at_cursor = true,
-  --     text = {"notification.requested-n-items", total_items}
-  --   }
-  -- end
+  if requested_items == 0 then
+    player.create_local_flying_text{
+      create_at_cursor = true,
+      text = {"notification.no-items-requested"}
+    }
+  else
+    player.create_local_flying_text{
+      create_at_cursor = true,
+      text = {"notification.requested-n-items", requested_items}
+    }
+  end
 end)
