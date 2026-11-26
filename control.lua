@@ -585,8 +585,6 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             for i = 1, #turret_inventory do
               local stack = turret_inventory[i] --[[@as LuaItemStack]]
               inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
-            end
-            for i = 1, #turret_inventory do
               if inventory[i] == item_data.item or not inventory[i] then
                 add_request_to_entity(entity, {
                   entity = entity,
@@ -599,7 +597,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                 goto continue
               end
             end
-            break
+            goto continue
           end
         end
       elseif ghost and type == "ammo-turret" then
@@ -630,7 +628,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                 goto continue
               end
             end
-            break
+            goto continue
           end
         end
       elseif not ghost and type == "artillery-turret" then
@@ -651,8 +649,6 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             for i = 1, #turret_inventory do
               local stack = turret_inventory[i] --[[@as LuaItemStack]]
               inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
-            end
-            for i = 1, #turret_inventory do
               if inventory[i] == item_data.item or not inventory[i] then
                 add_request_to_entity(entity, {
                   entity = entity,
@@ -665,7 +661,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                 goto continue
               end
             end
-            break
+            goto continue
           end
         end
       elseif ghost and type == "artillery-turret" then
@@ -696,7 +692,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                 goto continue
               end
             end
-            break
+            goto continue
           end
         end
       elseif not ghost and type == "artillery-wagon" then
@@ -751,8 +747,6 @@ script.on_event(defines.events.on_player_selected_area, function (event)
           local stack = fuel_inventory[i] --[[@as LuaItemStack]]
           inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
           inventory[i] = inventory[i] or fuel_inventory.get_filter(i) and fuel_inventory.get_filter(i).name or nil
-        end
-        for i = 1, #fuel_inventory do
           if inventory[i] == item_data.item or not inventory[i] then
             add_request_to_entity(entity, {
               entity = entity,
@@ -788,8 +782,6 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         for i = 1, #module_inventory do
           local stack = module_inventory[i] --[[@as LuaItemStack]]
           inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
-        end
-        for i = 1, #module_inventory do
           if not inventory[i] then
             add_request_to_entity(entity, {
               entity = entity,
