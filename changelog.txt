@@ -6,6 +6,7 @@ Date: ????
     - Added support for artillery turrets and artillery turret ghosts
     - Added support for modules
     - Added flying text feedback after requesting items, to diagnose what happened
+    - Added support for ghost fuel requests
   Changes:
     - Target selection is now a dropdown between general, fuel, and modules
     - Item requests will only be created up to the stack size of the item. Overrequested items will flow into other slots when possible

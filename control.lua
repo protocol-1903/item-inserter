@@ -435,7 +435,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             end
           elseif crafter_input.can_insert(item_data.item) then
             -- make sure the possible recipe doesn't interfere with any existing outputs (or output requests)
-            local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
+            local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
             for category in pairs(entity.prototype.crafting_categories --[[@as table<string,true>]]) do
               local recipe_name = recipes_by_ingredients_by_category[category][item_data.item]
               if recipe_name then
@@ -513,7 +513,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             -- check if it has a valid recipe that produces this item
             for category in pairs(entity.prototype.crafting_categories --[[@as table<string,true>]]) do
               if recipes_by_products_by_category[category][item_data.item] then
-                local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
+                local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
                 -- make sure a valid recipe exists
                 for _, pos_recipe in pairs(recipes_by_products_by_category[category][item_data.item]) do
                   for _, ingredient in pairs(pos_recipe.ingredients) do
@@ -573,7 +573,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
             valid_entities = valid_entities + 1
-            local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
+            local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
             local inventory = {}
             if plan then
               for _, request in pairs(plan) do
@@ -610,7 +610,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
             valid_entities = valid_entities + 1
-            local plan = entity.insert_plan ---@cast plan -?
+            local plan = entity.insert_plan
             local inventory = {}
             if plan then
               for _, request in pairs(plan) do
@@ -645,7 +645,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
             valid_entities = valid_entities + 1
-            local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
+            local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
             local inventory = {}
             if plan then
               for _, request in pairs(plan) do
@@ -682,7 +682,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
             valid_entities = valid_entities + 1
-            local plan = entity.insert_plan ---@cast plan -?
+            local plan = entity.insert_plan
             local inventory = {}
             if plan then
               for _, request in pairs(plan) do
@@ -746,11 +746,40 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         end
       end
       if valid and ghost then
-        -- TODO
-        game.print("ghost fuel insertion not yet implemented, try again later", {skip = defines.print_skip.never})
+        valid_entities = valid_entities + 1
+        local plan = entity.insert_plan
+        local inventory = {}
+        if plan then
+          for _, request in pairs(plan) do
+            for _, inv in pairs(request.items.in_inventory or {}) do
+              ---@cast inv InventoryPosition
+              if inv.inventory == defines.inventory.fuel then
+                inventory[inv.stack + 1] = request.id.name
+              end
+            end
+          end
+        end
+        for i = 1, prototype.burner_prototype.fuel_inventory_size do
+          local filter = entity.get_inventory_filter(defines.inventory.fuel, i)
+          inventory[i] = inventory[i] or filter and filter.name or nil
+          if inventory[i] == item_data.item or not inventory[i] then
+            local requested = add_request_to_entity(entity, {
+              entity = entity,
+              slot = i,
+              inventory = defines.inventory.fuel,
+              item = item_data.item,
+              count = item_data.count
+            })
+            requested_items = requested_items + requested
+            item_data.count = item_data.count - requested
+            if item_data.count == 0 then
+              goto continue
+            end
+          end
+        end
       elseif valid and fuel_inventory and fuel_inventory.name == "fuel" then
         valid_entities = valid_entities + 1
-        local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
+        local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
         local inventory = {}
         if plan then
           for _, request in pairs(plan) do
@@ -764,8 +793,9 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         end
         for i = 1, #fuel_inventory do
           local stack = fuel_inventory[i] --[[@as LuaItemStack]]
+          local filter = fuel_inventory.get_filter(i)
           inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
-          inventory[i] = inventory[i] or fuel_inventory.get_filter(i) and fuel_inventory.get_filter(i).name or nil
+          inventory[i] = inventory[i] or filter and filter.name or nil
           if inventory[i] == item_data.item or not inventory[i] then
             local requested = add_request_to_entity(entity, {
               entity = entity,
@@ -790,7 +820,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       elseif module_inventory and module_inventory.name--[[@as string]]:find("module") then
         valid_entities = valid_entities + 1
         local inventory_index = module_inventory.index ---@cast inventory_index -?
-        local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan ---@cast plan -?
+        local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
         local inventory = {}
         if plan then
           for _, request in pairs(plan) do
