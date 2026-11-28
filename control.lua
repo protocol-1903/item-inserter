@@ -580,6 +580,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                     end
                   end
                   i = 1
+                  local request_amount = item_data.count
                   for _, product in pairs(pos_recipe.products) do
                     if product.type == "item" and product.name == item_data.item then
                       local requested = add_request_to_entity(entity, {
@@ -587,23 +588,16 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                         slot = i,
                         inventory = defines.inventory.crafter_output,
                         item = item_data.item,
-                        count = item_data.count
+                        count = request_amount
                       })
                       requested_items = requested_items + requested
-                      item_data.count = item_data.count - requested
+                      request_amount = request_amount - requested
                       i = i + 1
-                      if item_data.count == 0 then
+                      if request_amount == 0 then
                         goto continue
                       end
                     end
                   end
-                  requested_items = requested_items + add_request_to_entity(entity, {
-                    entity = entity,
-                    slot = 1,
-                    inventory = defines.inventory.crafter_output,
-                    item = item_data.item,
-                    count = item_data.count
-                  })
                   goto continue
                   ::skip::
                 end
@@ -636,6 +630,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                 end
               end
             end
+            local request_amount = item_data.count
             for i = 1, #turret_inventory do
               local stack = turret_inventory[i] --[[@as LuaItemStack]]
               inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
@@ -645,11 +640,11 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = i,
                   inventory = defines.inventory.turret_ammo,
                   item = item_data.item,
-                  count = item_data.count
+                  count = request_amount
                 })
                 requested_items = requested_items + requested
-                item_data.count = item_data.count - requested
-                if item_data.count == 0 then
+                request_amount = request_amount - requested
+                if request_amount == 0 then
                   goto continue
                 end
               end
@@ -673,6 +668,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                 end
               end
             end
+            local request_amount = item_data.count
             for i = 1, prototype.get_inventory_size(defines.inventory.turret_ammo) do
               if inventory[i] == item_data.item or not inventory[i] then
                 local requested = add_request_to_entity(entity, {
@@ -680,11 +676,11 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = i,
                   inventory = defines.inventory.turret_ammo,
                   item = item_data.item,
-                  count = item_data.count
+                  count = request_amount
                 })
                 requested_items = requested_items + requested
-                item_data.count = item_data.count - requested
-                if item_data.count == 0 then
+                request_amount = request_amount - requested
+                if request_amount == 0 then
                   goto continue
                 end
               end
@@ -708,6 +704,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                 end
               end
             end
+            local request_amount = item_data.count
             for i = 1, #turret_inventory do
               local stack = turret_inventory[i] --[[@as LuaItemStack]]
               inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
@@ -717,11 +714,11 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = i,
                   inventory = defines.inventory.artillery_turret_ammo,
                   item = item_data.item,
-                  count = item_data.count
+                  count = request_amount
                 }, prototype.ammo_stack_limit)
                 requested_items = requested_items + requested
-                item_data.count = item_data.count - requested
-                if item_data.count == 0 then
+                request_amount = request_amount - requested
+                if request_amount == 0 then
                   goto continue
                 end
               end
@@ -745,6 +742,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                 end
               end
             end
+            local request_amount = item_data.count
             for i = 1, prototype.get_inventory_size(defines.inventory.artillery_turret_ammo) do
               if inventory[i] == item_data.item or not inventory[i] then
                 local requested = add_request_to_entity(entity, {
@@ -752,11 +750,11 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = i,
                   inventory = defines.inventory.artillery_turret_ammo,
                   item = item_data.item,
-                  count = item_data.count
+                  count = request_amount
                 }, prototype.ammo_stack_limit)
                 requested_items = requested_items + requested
-                item_data.count = item_data.count - requested
-                if item_data.count == 0 then
+                request_amount = request_amount - requested
+                if request_amount == 0 then
                   goto continue
                 end
               end
@@ -810,6 +808,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             end
           end
         end
+        local request_amount = item_data.count
         for i = 1, prototype.burner_prototype.fuel_inventory_size do
           local filter = entity.get_inventory_filter(defines.inventory.fuel, i)
           inventory[i] = inventory[i] or filter and filter.name or nil
@@ -819,11 +818,11 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.fuel,
               item = item_data.item,
-              count = item_data.count
+              count = request_amount
             })
             requested_items = requested_items + requested
-            item_data.count = item_data.count - requested
-            if item_data.count == 0 then
+            request_amount = request_amount - requested
+            if request_amount == 0 then
               goto continue
             end
           end
@@ -842,6 +841,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             end
           end
         end
+        local request_amount = item_data.count
         for i = 1, #fuel_inventory do
           local stack = fuel_inventory[i] --[[@as LuaItemStack]]
           local filter = fuel_inventory.get_filter(i)
@@ -853,11 +853,11 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.fuel,
               item = item_data.item,
-              count = item_data.count
+              count = request_amount
             })
             requested_items = requested_items + requested
-            item_data.count = item_data.count - requested
-            if item_data.count == 0 then
+            request_amount = request_amount - requested
+            if request_amount == 0 then
               goto continue
             end
           end
@@ -885,6 +885,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             end
           end
         end
+        local request_amount = item_data.count
         for i = 1, inventory_size do
           if not inventory[i] then
             local requested = add_request_to_entity(entity, {
@@ -892,11 +893,11 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = inventory_index,
               item = item_data.item,
-              count = item_data.count
+              count = request_amount
             }, 1)
             requested_items = requested_items + requested
-            item_data.count = item_data.count - requested
-            if item_data.count == 0 then
+            request_amount = request_amount - requested
+            if request_amount == 0 then
               goto continue
             end
           end
@@ -915,6 +916,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             end
           end
         end
+        local request_amount = item_data.count
         for i = 1, inventory_size do
           local stack = module_inventory[i] --[[@as LuaItemStack]]
           inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
@@ -924,11 +926,11 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = inventory_index,
               item = item_data.item,
-              count = item_data.count
+              count = request_amount
             }, 1)
             requested_items = requested_items + requested
-            item_data.count = item_data.count - requested
-            if item_data.count == 0 then
+            request_amount = request_amount - requested
+            if request_amount == 0 then
               goto continue
             end
           end
