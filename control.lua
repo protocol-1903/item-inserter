@@ -786,8 +786,9 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       end
     elseif insert_target == "fuel" then
       ---@cast item_data.item -?
+      local item = prototypes.item[item_data.item]
       local valid
-      for _, category in pairs(prototypes.item[item_data.item].fuel_categories --[[@as string[] ]]) do
+      for _, category in pairs(item.fuel_categories --[[@as string[] ]]) do
           if prototype.burner_prototype.fuel_categories[category] then
             valid = true
             break
@@ -864,11 +865,17 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       end
     elseif insert_target == "modules" then
       ---@cast item_data.item -?
+      local item = prototypes.item[item_data.item]
       local inventory_index = type == "beacon" and defines.inventory.beacon_modules or
         type == "mining-drill" and defines.inventory.mining_drill_modules or
         type == "lab" and defines.inventory.lab_modules or
         (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and defines.inventory.crafter_modules
       local inventory_size = inventory_index and prototype.get_inventory_size(inventory_index, entity.quality)
+      if prototype.allowed_module_categories and not prototype.allowed_module_categories[item.category] then goto skip end
+      if type == "assembling-machine" or type == "furnace" or type == "rocket-silo" then
+        local recipe = entity.get_recipe()
+        if recipe and recipe.prototype.allowed_module_categories and not recipe.prototype.allowed_module_categories[item.category] then goto skip end
+      end
       if ghost and inventory_index and inventory_size ~= 0 then
         ---@cast inventory_size -?
         valid_entities = valid_entities + 1
@@ -935,6 +942,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
           end
         end
       end
+      ::skip::
     end
     ::continue::
   end
