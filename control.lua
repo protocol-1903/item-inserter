@@ -341,8 +341,6 @@ script.on_event(defines.events.on_player_selected_area, function (event)
 
   for _, entity in pairs(event.entities) do
 
-    local prototype = entity.type == "entity-ghost" and entity.ghost_prototype or entity.prototype
-
     --[[
     defines.inventory.fuel (1)
     defines.inventory.roboport_robot (1)
@@ -370,6 +368,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
     ]]
 
     local ghost = entity.type == "entity-ghost"
+    local prototype = ghost and entity.ghost_prototype or entity.prototype
     local type = ghost and entity.ghost_type or entity.type
 
     local crafter_input = (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and entity.get_inventory(defines.inventory.crafter_input)
@@ -870,10 +869,10 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         type == "lab" and defines.inventory.lab_modules or
         (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and defines.inventory.crafter_modules
       local inventory_size = inventory_index and prototype.get_inventory_size(inventory_index, entity.quality)
-      if entity.type == "entity-ghost" and inventory_index and inventory_size ~= 0 then
+      if ghost and inventory_index and inventory_size ~= 0 then
         ---@cast inventory_size -?
         valid_entities = valid_entities + 1
-        local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
+        local plan = entity.insert_plan
         local inventory = {}
         if plan then
           for _, request in pairs(plan) do
