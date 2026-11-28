@@ -9,7 +9,7 @@ local glib = require "__glib__.glib"
 
 local handlers = {}
 
----@type table<int, {item: string?, count: int}?>
+---@type table<uint, {item: string?, count: int}?>
 storage = {}
 
 local function create_gui(player_index)
@@ -200,7 +200,7 @@ local function add_request_to_entity(entity, request, stack_size)
           for _, inv in pairs(plan.items.in_inventory or {}) do
             if inv.inventory == request.inventory and inv.stack == request.slot - 1 then
               request_amt = math.min(stack_size, (inv.count or 1) + request_amt) - (inv.count or 1) --[[@as int]]
-              inv.count = request_amt
+              inv.count = request_amt + (inv.count or 1)
               goto continue
             end
           end
@@ -248,7 +248,7 @@ local function add_request_to_entity(entity, request, stack_size)
           ---@cast inv InventoryPosition
           if inv.inventory == request.inventory and inv.stack == request.slot - 1 then
             request_amt = math.min(stack_size, (inv.count or 1) + request_amt) - (inv.count or 1) --[[@as int]]
-            inv.count = request_amt
+            inv.count = request_amt + (inv.count or 1)
             goto continue
           end
         end
@@ -301,11 +301,9 @@ for _, recipe in pairs(prototypes.recipe) do
 end
 
 -- todo:
--- default respect inventory limits, setting to disable
 -- ghosts (yay...)
 -- rocket silos
 -- lab
--- modules (lab, craftingmachine, mining drill, beacon)
 -- roboport
 -- spider/car?
 -- right click remove requests?
@@ -316,7 +314,7 @@ end
 -- fuel
 -- modules
 -- general (crafting, labs, rocket silos, ammo) (i/o)
--- 
+-- cargo? trunks, rocket silo cargo, containers, etc
 
 script.on_event(defines.events.on_player_selected_area, function (event)
   if event.item ~= "item-inserter-tool" then return end
@@ -444,7 +442,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   if product.type == "item" then
                     if not crafter_output or i > #crafter_output or (crafter_output[i].valid_for_read and product.name ~= crafter_output[i].name) then
                       goto skip
-                    elseif crafter_output and i <= #crafter_output and crafter_output[i].valid_for_read then
+                    elseif crafter_output and i <= #crafter_output and not crafter_output[i].valid_for_read then
                       for _, request in pairs(plan or {}) do
                         for _, inv in pairs(request.items.in_inventory or {}) do
                           ---@cast inv InventoryPosition
@@ -521,7 +519,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                     if ingredient.type == "item" then
                       if not crafter_input or 1 > #crafter_input or (crafter_input[1].valid_for_read and ingredient.name ~= crafter_input[1].name) then
                         goto skip
-                      elseif crafter_input and 1 <= #crafter_input and crafter_input[1].valid_for_read then
+                      elseif crafter_input and 1 <= #crafter_input and not crafter_input[1].valid_for_read then
                         for _, request in pairs(plan or {}) do
                           for _, inv in pairs(request.items.in_inventory or {}) do
                             ---@cast inv InventoryPosition
@@ -542,6 +540,41 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                         local fluidbox = entity.get_fluid_box_prototype(ingredient.fluidbox_index)
                         if not fluidbox or fluidbox.production_type ~= "input" or fluidbox.filter and fluidbox.filter ~= ingredient.name then
                           goto skip
+                        end
+                      end
+                    end
+                  end
+                  -- check outputs to verify no output blocks this request
+                  local i = 1
+                  for _, product in pairs(pos_recipe.products) do
+                    if product.type == "item" then
+                      if not crafter_output or i > #crafter_output or (crafter_output[i].valid_for_read and product.name ~= crafter_output[i].name) then
+                        goto skip
+                      elseif crafter_output and i <= #crafter_output and not crafter_output[i].valid_for_read then
+                        for _, request in pairs(plan or {}) do
+                          for _, inv in pairs(request.items.in_inventory or {}) do
+                            ---@cast inv InventoryPosition
+                            if inv.inventory == defines.inventory.crafter_output and inv.stack == i - 1 and request.id.name ~= product.name then
+                              -- invalid, this item request collides with whats part of the recipe
+                              goto skip
+                            end
+                          end
+                        end
+                      end
+                      i = i + 1
+                    else
+                      ---@cast product FluidProduct
+                      ---@cast product.fluidbox_index -?
+                      if product.fluidbox_index > entity.fluids_count or (entity.get_fluid(product.fluidbox_index) and entity.get_fluid(product.fluidbox_index).name ~= product.name) then
+                        goto skip
+                      elseif product.fluidbox_index <= entity.fluids_count then
+                        -- might be the right fluid in the wrong fluidbox
+                        local fluidboxes = entity.get_fluid_box_prototype(product.fluidbox_index)
+                        for _, fluidbox in pairs(_G.type(fluidboxes) == "userdata" and fluidboxes or {fluidboxes}) do
+                          ---@cast fluidbox LuaFluidBoxPrototype
+                          if fluidbox.production_type ~= "output" then
+                            goto skip
+                          end
                         end
                       end
                     end
@@ -887,7 +920,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
     ::continue::
   end
 
-  if #valid_entities == 0 then
+  if valid_entities == 0 then
     player.create_local_flying_text{
       create_at_cursor = true,
       text = {"notification.no-valid-entities-selected"}
