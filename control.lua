@@ -579,6 +579,24 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                       end
                     end
                   end
+                  i = 1
+                  for _, product in pairs(pos_recipe.products) do
+                    if product.type == "item" and product.name == item_data.item then
+                      local requested = add_request_to_entity(entity, {
+                        entity = entity,
+                        slot = i,
+                        inventory = defines.inventory.crafter_output,
+                        item = item_data.item,
+                        count = item_data.count
+                      })
+                      requested_items = requested_items + requested
+                      item_data.count = item_data.count - requested
+                      i = i + 1
+                      if item_data.count == 0 then
+                        goto continue
+                      end
+                    end
+                  end
                   requested_items = requested_items + add_request_to_entity(entity, {
                     entity = entity,
                     slot = 1,
