@@ -785,7 +785,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
           end
         end
       end
-    elseif insert_target == "fuel" and fuel_inventory then
+    elseif insert_target == "fuel" then
       ---@cast item_data.item -?
       local valid
       for _, category in pairs(prototypes.item[item_data.item].fuel_categories --[[@as string[] ]]) do
