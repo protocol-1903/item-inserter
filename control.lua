@@ -300,6 +300,19 @@ for _, recipe in pairs(prototypes.recipe) do
   end
 end
 
+---@type {[data.ItemID]: {[string]: boolean}}
+local effects_by_module = {}
+
+for _, item in pairs(prototypes.item) do
+  if item.type == "module" then
+    effects_by_module[item.name] = {}
+    for effect, value in pairs(item.module_effects or {}) do
+      effects_by_module[item.name][effect] = (effect == "consumption" or effect == "pollution") and value < 0 or
+        (effect == "speed" or effect == "productivity" or effect == "quality") and value > 0 or nil
+    end
+  end
+end
+
 -- todo:
 -- ghosts (yay...)
 -- rocket silos
@@ -874,7 +887,12 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       if prototype.allowed_module_categories and not prototype.allowed_module_categories[item.category] then goto skip end
       if type == "assembling-machine" or type == "furnace" or type == "rocket-silo" then
         local recipe = entity.get_recipe()
-        if recipe and recipe.prototype.allowed_module_categories and not recipe.prototype.allowed_module_categories[item.category] then goto skip end
+        if recipe then
+          if recipe.prototype.allowed_module_categories and not recipe.prototype.allowed_module_categories[item.category] then goto skip end
+          for effect in pairs(effects_by_module[item.name]) do
+            if not recipe.prototype.allowed_effects[effect] or not prototype.allowed_effects[effect] then goto skip end
+          end
+        end
       end
       if ghost and inventory_index and inventory_size ~= 0 then
         ---@cast inventory_size -?
