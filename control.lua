@@ -989,10 +989,89 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             goto continue
           end
         end
+      elseif not ghost and type == "car" and ammo_inventory then
+        for i, gun in pairs(prototype.indexed_guns or {} --[[@as LuaItemPrototype[] ]]) do
+          for _, category in pairs(gun.attack_parameters.ammo_categories or {}) do
+            if category == item.ammo_category.name then
+              valid_entities = valid_entities + 1
+              local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
+              local inventory = {}
+              if plan then
+                for _, request in pairs(plan) do
+                  for _, inv in pairs(request.items.in_inventory or {}) do
+                    ---@cast inv InventoryPosition
+                    if inv.inventory == defines.inventory.car_ammo then
+                      inventory[inv.stack + 1] = request.id.name
+                    end
+                  end
+                end
+              end
+              local request_amount = item_data.count
+              for j = 1, #ammo_inventory do
+                local stack = ammo_inventory[i] --[[@as LuaItemStack]]
+                inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
+                if i == j and inventory[i] == item_data.item or not inventory[i] then
+                  local requested = add_request_to_entity(entity, {
+                    entity = entity,
+                    slot = i,
+                    inventory = defines.inventory.car_ammo,
+                    item = item_data.item,
+                    count = request_amount
+                  })
+                  requested_items = requested_items + requested
+                  request_amount = request_amount - requested
+                  if request_amount == 0 then
+                    goto continue
+                  end
+                  break
+                end
+              end
+              break
+            end
+          end
+        end
+      elseif ghost and type == "car" then
+        for i, gun in pairs(prototype.indexed_guns or {} --[[@as LuaItemPrototype[] ]]) do
+          for _, category in pairs(gun.attack_parameters.ammo_categories or {}) do
+            if category == item.ammo_category.name then
+              valid_entities = valid_entities + 1
+              local plan = entity.insert_plan
+              local inventory = {}
+              if plan then
+                for _, request in pairs(plan) do
+                  for _, inv in pairs(request.items.in_inventory or {}) do
+                    ---@cast inv InventoryPosition
+                    if inv.inventory == defines.inventory.car_ammo then
+                      inventory[inv.stack + 1] = request.id.name
+                    end
+                  end
+                end
+              end
+              local request_amount = item_data.count
+              for j = 1, prototype.get_inventory_size(defines.inventory.car_ammo, entity.quality) do
+                if i == j and inventory[i] == item_data.item or not inventory[i] then
+                  local requested = add_request_to_entity(entity, {
+                    entity = entity,
+                    slot = i,
+                    inventory = defines.inventory.car_ammo,
+                    item = item_data.item,
+                    count = request_amount
+                  })
+                  requested_items = requested_items + requested
+                  request_amount = request_amount - requested
+                  if request_amount == 0 then
+                    goto continue
+                  end
+                  break
+                end
+              end
+              break
+            end
+          end
+        end
       end
     elseif insert_target == "cargo" then
       ---@cast item_data.item -?
-      local item = prototypes.item[item_data.item]
       if not ghost and (type == "car" or type == "spider-vehicle") then
         valid_entities = valid_entities + 1
         local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
