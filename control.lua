@@ -1335,7 +1335,9 @@ script.on_event(defines.events.on_player_selected_area, function (event)
           end
         end
         local request_amount = item_data.count
-        for i = 1, prototype.get_inventory_size(defines.inventory.rocket_silo_rocket, entity.quality) do
+        local i = 0
+        while true do
+          i = i + 1
           if inventory[i] == item_data.item or not inventory[i] then
             local requested = add_request_to_entity(entity, {
               entity = entity,
