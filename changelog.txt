@@ -1,6 +1,6 @@
 ---------------------------------------------------------------------------------------------------
 Version: 1.1.1
-Date: ????
+Date: 2026-12-03
   Features:
     - Added flying text feedback after requesting items, to diagnose what happened
     - Target selection is now a dropdown between general, fuel, modules, and ammo
