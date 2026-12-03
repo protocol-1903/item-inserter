@@ -5,6 +5,26 @@
 -- See LICENSE for complete terms.
 -- ============================================================================
 
+local filter = {
+  "assembling-machine",
+  "rocket-silo",
+  "furnace",
+  "burner-generator",
+  "boiler",
+  "lab",
+  "mining-drill",
+  "radar",
+  "offshore-pump",
+  "pump",
+  "inserter",
+  "ammo-turret",
+  "artillery-turret",
+  "artillery-wagon",
+  "locomotive",
+  "reactor",
+  "fusion-reactor",
+}
+
 data:extend{
   {
     type = "selection-tool",
@@ -12,9 +32,9 @@ data:extend{
     select = {
       border_color = {0, 0.8, 0, 1},
       cursor_box_type = "entity",
-      entity_type_filters = {"assembling-machine", "rocket-silo", "furnace", "burner-generator", "boiler", "lab", "mining-drill", "radar", "offshore-pump", "pump", "inserter", "ammo-turret", "artillery-turret", "artillery-wagon", "locomotive", "reactor"},
+      entity_type_filters = filter,
       mode = {
-        "buildable-type",
+        "any-entity",
         "same-force",
         "entity-ghost"
       }
@@ -22,9 +42,9 @@ data:extend{
     alt_select = {
       border_color = {0, 0.8, 0, 1},
       cursor_box_type = "entity",
-      entity_type_filters = {"assembling-machine", "rocket-silo", "furnace", "burner-generator", "boiler", "lab", "mining-drill", "radar", "offshore-pump", "pump", "inserter", "ammo-turret", "artillery-turret", "artillery-wagon", "locomotive", "reactor"},
+      entity_type_filters = filter,
       mode = {
-        "buildable-type",
+        "any-entity",
         "same-force",
         "entity-ghost"
       }

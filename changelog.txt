@@ -5,6 +5,8 @@ Date: ????
     - Added support for ammo turrets and ammo turret ghosts. Resolves https://github.com/protocol-1903/bugreports/issues/268
     - Added support for artillery turrets and artillery turret ghosts
     - Added support for modules
+    - Added support for fusion reactors
+    - Added support for locomotive fuel
     - Added flying text feedback after requesting items, to diagnose what happened
     - Added support for ghost fuel requests
   Changes:
