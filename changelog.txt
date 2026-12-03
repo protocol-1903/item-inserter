@@ -1,5 +1,5 @@
 ---------------------------------------------------------------------------------------------------
-Version: 1.1.1
+Version: 1.2.0
 Date: 2026-12-03
   Features:
     - Added flying text feedback after requesting items, to diagnose what happened
