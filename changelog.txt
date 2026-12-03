@@ -2,6 +2,7 @@
 Version: 1.1.1
 Date: ????
   Features:
+    - Added flying text feedback after requesting items, to diagnose what happened
     - Target selection is now a dropdown between general, fuel, modules, and ammo
     - Added support for modules
     - Added support for ammo turrets. Resolves https://github.com/protocol-1903/bugreports/issues/268
@@ -13,7 +14,7 @@ Date: ????
     - Added support for cars
     - Added support for spidertrons
     - Added support for chests
-    - Added flying text feedback after requesting items, to diagnose what happened
+    - Added support for rocket silos
   Changes:
     - Item requests will only be created up to the stack size of the item. Overrequested items will flow into other slots when possible
   Bugfixes:
