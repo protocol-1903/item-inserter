@@ -341,15 +341,13 @@ end
 -- ghosts (yay...)
 -- lab
 -- roboport
--- spider/car?
 -- right click remove requests?
 -- quality?
 -- profit????
 
 -- insertion options:
 -- general (labs) (i/o)
--- ammo (car, spidertron)
--- cargo (trunks, rocket silo cargo, containers)
+-- cargo (rocket silo cargo)
 
 script.on_event(defines.events.on_player_selected_area, function (event)
   if event.item ~= "item-inserter-tool" then return end
@@ -422,8 +420,9 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       type == "lab" and entity.get_inventory(defines.inventory.lab_modules) or
       (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and entity.get_inventory(defines.inventory.crafter_modules)
     local ammo_inventory = (type == "ammo-turret" or type == "artillery-turret" or type == "artillery-wagon") and entity.get_inventory(defines.inventory.turret_ammo) or (type == "car" or type == "spider-vehicle") and entity.get_inventory(defines.inventory.car_ammo)
-    local cargo_inventory = (type == "car" or type == "spider-vehicle") and entity.get_inventory(defines.inventory.car_trunk) or type == "rocket-silo" and entity.get_inventory(defines.inventory.rocket_silo_rocket) or type == "container" and entity.get_inventory(defines.inventory.chest)
-
+    local cargo_inventory = (type == "car" or type == "spider-vehicle") and entity.get_inventory(defines.inventory.car_trunk) or
+      type == "rocket-silo" and entity.get_inventory(defines.inventory.rocket_silo_rocket) or
+      type == "container" and entity.get_inventory(defines.inventory.chest)
 
     if insert_target == "general" and item_data.item then
       if not ghost and (type == "assembling-machine" or type == "rocket-silo") and entity.get_recipe() then
@@ -1152,6 +1151,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       end
     elseif insert_target == "cargo" then
       ---@cast item_data.item -?
+      local item = prototypes.item[item_data.item]
       if not ghost and (type == "car" or type == "spider-vehicle") then
         valid_entities = valid_entities + 1
         local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
@@ -1273,6 +1273,74 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               entity = entity,
               slot = i,
               inventory = defines.inventory.chest,
+              item = item_data.item,
+              count = request_amount
+            })
+            requested_items = requested_items + requested
+            request_amount = request_amount - requested
+            if request_amount == 0 then
+              goto continue
+            end
+          end
+        end
+        goto continue
+      elseif not ghost and type == "rocket-silo" then
+        valid_entities = valid_entities + 1
+        local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
+        local inventory = {}
+        if plan then
+          for _, request in pairs(plan) do
+            for _, inv in pairs(request.items.in_inventory or {}) do
+              ---@cast inv InventoryPosition
+              if inv.inventory == defines.inventory.rocket_silo_rocket then
+                inventory[inv.stack + 1] = request.id.name
+              end
+            end
+          end
+        end
+        local request_amount = item_data.count
+        local i = 0
+        while true do
+          i = i + 1
+          local stack = i < #cargo_inventory and cargo_inventory[i] --[[@as LuaItemStack]]
+          inventory[i] = inventory[i] or stack and stack.valid_for_read and stack.name or nil
+          if inventory[i] == item_data.item or not inventory[i] then
+            local requested = add_request_to_entity(entity, {
+              entity = entity,
+              slot = i,
+              inventory = defines.inventory.rocket_silo_rocket,
+              item = item_data.item,
+              count = request_amount
+            })
+            requested_items = requested_items + requested
+            request_amount = request_amount - requested
+            if request_amount == 0 then
+              goto continue
+            end
+          end
+        end
+        goto continue
+      elseif ghost and type == "rocket-silo" then
+        valid_entities = valid_entities + 1
+        local plan = entity.insert_plan
+        local inventory = {}
+        if plan then
+          for _, request in pairs(plan) do
+            for _, inv in pairs(request.items.in_inventory or {}) do
+              ---@cast inv InventoryPosition
+              if inv.inventory == defines.inventory.rocket_silo_rocket then
+                inventory[inv.stack + 1] = request.id.name
+              end
+            end
+          end
+        end
+        local request_amount = item_data.count
+        for i = 1, prototype.get_inventory_size(defines.inventory.rocket_silo_rocket, entity.quality) do
+          if inventory[i] == item_data.item or not inventory[i] then
+            local requested = add_request_to_entity(entity, {
+              entity = entity,
+              slot = i,
+              inventory = defines.inventory.rocket_silo_rocket,
               item = item_data.item,
               count = request_amount
             })
