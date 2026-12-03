@@ -405,7 +405,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
 
     if insert_target == "general" and item_data.item then
       local item = prototypes.item[item_data.item]
-      if not ghost and type == "assembling-machine" and entity.get_recipe() then
+      if not ghost and (type == "assembling-machine" or type == "rocket-silo") and entity.get_recipe() then
         valid_entities = valid_entities + 1
         local recipe = entity.get_recipe() ---@cast recipe -?
         for i, ingredient in pairs(recipe.ingredients) do
