@@ -27,7 +27,8 @@ data:extend{
       "general",
       "fuel",
       "modules",
-      "ammo"
+      "ammo",
+      "cargo"
     }
   },
 }

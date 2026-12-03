@@ -12,6 +12,22 @@ local handlers = {}
 ---@type table<uint, {item: string?, count: int}?>
 storage = {}
 
+local setting_to_int = {
+  general = 1,
+  fuel = 2,
+  modules = 3,
+  ammo = 4,
+  cargo = 5
+}
+
+local int_to_setting = {
+  "general",
+  "fuel",
+  "modules",
+  "ammo",
+  "cargo"
+}
+
 local function create_gui(player_index)
   local player = game.get_player(player_index) ---@cast player -?
 
@@ -98,8 +114,9 @@ local function create_gui(player_index)
                 {"string-mod-setting.item-insertion-targets-fuel"},
                 {"string-mod-setting.item-insertion-targets-modules"},
                 {"string-mod-setting.item-insertion-targets-ammo"},
+                {"string-mod-setting.item-insertion-targets-cargo"},
                 },
-              selected_index = insertion_target == "general" and 1 or insertion_target == "fuel" and 2 or insertion_target == "modules" and 3 or 4,
+              selected_index = setting_to_int[insertion_target],
               tooltip = {"item-inserter-gui.item-insertion-targets-tooltip"},
             },
             _selection_state_changed = handlers.update_settings
@@ -145,7 +162,7 @@ handlers.update_settings = function (event)
     gui.main.sub["furnace-input-priority"].enabled = player.mod_settings["insert-into-furnace-output"].value --[[@as boolean]]
   elseif event.element.type == "drop-down" then
     player.mod_settings["item-insertion-targets"] = {
-      value = event.element.selected_index == 1 and "general" or event.element.selected_index == 2 and "fuel" or event.element.selected_index == 3 and "modules" or "ammo"
+      value = int_to_setting[event.element.selected_index or 1] or "general"
     }
   end
 end
@@ -322,7 +339,6 @@ end
 
 -- todo:
 -- ghosts (yay...)
--- rocket silos
 -- lab
 -- roboport
 -- spider/car?
@@ -331,11 +347,9 @@ end
 -- profit????
 
 -- insertion options:
--- fuel
--- modules
--- general (crafting, labs, rocket silos) (i/o)
--- ammo (car, spidertron, turrets)
--- cargo? trunks, rocket silo cargo, containers, etc
+-- general (labs) (i/o)
+-- ammo (car, spidertron)
+-- cargo (trunks, rocket silo cargo, containers)
 
 script.on_event(defines.events.on_player_selected_area, function (event)
   if event.item ~= "item-inserter-tool" then return end
@@ -349,11 +363,18 @@ script.on_event(defines.events.on_player_selected_area, function (event)
   if not (insert_target == "modules" and item_data.item and prototypes.item[item_data.item].type == "module")
     and not (insert_target == "fuel" and item_data.item and prototypes.item[item_data.item].fuel_categories)
     and not (insert_target == "ammo" and item_data.item and prototypes.item[item_data.item].ammo_category)
-    and insert_target ~= "general" then
+    and insert_target ~= "general" and insert_target ~= "cargo" then
     player.create_local_flying_text{
       create_at_cursor = true,
       text = not item_data.item and {"notification.no-item-selected"} or
-        {(insert_target == "modules" and "inventory-restriction.cant-be-module" or insert_target == "fuel" and "inventory-restriction.cant-be-burned" or "inventory-restriction.cant-be-used-as-ammo"), prototypes.item[item_data.item].localised_name}
+        {
+          (
+            insert_target == "modules" and "inventory-restriction.cant-be-module" or
+            insert_target == "fuel" and "inventory-restriction.cant-be-burned" or
+            "inventory-restriction.cant-be-used-as-ammo"
+          ),
+          prototypes.item[item_data.item].localised_name
+        }
     }
     return
   end
@@ -395,16 +416,16 @@ script.on_event(defines.events.on_player_selected_area, function (event)
 
     local crafter_input = (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and entity.get_inventory(defines.inventory.crafter_input)
     local crafter_output = (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and entity.get_inventory(defines.inventory.crafter_output)
-    local turret_inventory = (type == "ammo-turret" or type == "artillery-turret" or type == "artillery-wagon") and entity.get_inventory(defines.inventory.turret_ammo)
     local fuel_inventory = prototype.burner_prototype and entity.get_inventory(defines.inventory.fuel)
     local module_inventory = type == "beacon" and entity.get_inventory(defines.inventory.beacon_modules) or
       type == "mining-drill" and entity.get_inventory(defines.inventory.mining_drill_modules) or
       type == "lab" and entity.get_inventory(defines.inventory.lab_modules) or
       (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and entity.get_inventory(defines.inventory.crafter_modules)
+    local ammo_inventory = (type == "ammo-turret" or type == "artillery-turret" or type == "artillery-wagon") and entity.get_inventory(defines.inventory.turret_ammo) or (type == "car" or type == "spider-vehicle") and entity.get_inventory(defines.inventory.car_ammo)
+    local cargo_inventory = (type == "car" or type == "spider-vehicle") and entity.get_inventory(defines.inventory.car_trunk) or type == "rocket-silo" and entity.get_inventory(defines.inventory.rocket_silo_rocket) or type == "container" and entity.get_inventory(defines.inventory.chest)
 
 
     if insert_target == "general" and item_data.item then
-      local item = prototypes.item[item_data.item]
       if not ghost and (type == "assembling-machine" or type == "rocket-silo") and entity.get_recipe() then
         valid_entities = valid_entities + 1
         local recipe = entity.get_recipe() ---@cast recipe -?
@@ -820,7 +841,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
     elseif insert_target == "ammo" then
       ---@cast item_data.item -?
       local item = prototypes.item[item_data.item]
-      if not ghost and type == "ammo-turret" and turret_inventory then
+      if not ghost and type == "ammo-turret" and ammo_inventory then
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
             valid_entities = valid_entities + 1
@@ -837,8 +858,8 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               end
             end
             local request_amount = item_data.count
-            for i = 1, #turret_inventory do
-              local stack = turret_inventory[i] --[[@as LuaItemStack]]
+            for i = 1, #ammo_inventory do
+              local stack = ammo_inventory[i] --[[@as LuaItemStack]]
               inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
               if inventory[i] == item_data.item or not inventory[i] then
                 local requested = add_request_to_entity(entity, {
@@ -911,8 +932,8 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               end
             end
             local request_amount = item_data.count
-            for i = 1, #turret_inventory do
-              local stack = turret_inventory[i] --[[@as LuaItemStack]]
+            for i = 1, #ammo_inventory do
+              local stack = ammo_inventory[i] --[[@as LuaItemStack]]
               inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
               if inventory[i] == item_data.item or not inventory[i] then
                 local requested = add_request_to_entity(entity, {
@@ -968,10 +989,142 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             goto continue
           end
         end
-      -- elseif not ghost and type == "artillery-wagon" then
-      --   -- TODO
-      -- elseif ghost and type == "artillery-wagon" then
-      --   -- TODO
+      end
+    elseif insert_target == "cargo" then
+      ---@cast item_data.item -?
+      local item = prototypes.item[item_data.item]
+      if not ghost and (type == "car" or type == "spider-vehicle") then
+        valid_entities = valid_entities + 1
+        local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
+        local inventory = {}
+        if plan then
+          for _, request in pairs(plan) do
+            for _, inv in pairs(request.items.in_inventory or {}) do
+              ---@cast inv InventoryPosition
+              if inv.inventory == defines.inventory.car_trunk then
+                inventory[inv.stack + 1] = request.id.name
+              end
+            end
+          end
+        end
+        local request_amount = item_data.count
+        for i = 1, #cargo_inventory do
+          local stack = cargo_inventory[i] --[[@as LuaItemStack]]
+          inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
+          if inventory[i] == item_data.item or not inventory[i] then
+            local requested = add_request_to_entity(entity, {
+              entity = entity,
+              slot = i,
+              inventory = defines.inventory.car_trunk,
+              item = item_data.item,
+              count = request_amount
+            })
+            requested_items = requested_items + requested
+            request_amount = request_amount - requested
+            if request_amount == 0 then
+              goto continue
+            end
+          end
+        end
+        goto continue
+      elseif ghost and (type == "car" or type == "spider-vehicle") then
+        valid_entities = valid_entities + 1
+        local plan = entity.insert_plan
+        local inventory = {}
+        if plan then
+          for _, request in pairs(plan) do
+            for _, inv in pairs(request.items.in_inventory or {}) do
+              ---@cast inv InventoryPosition
+              if inv.inventory == defines.inventory.car_trunk then
+                inventory[inv.stack + 1] = request.id.name
+              end
+            end
+          end
+        end
+        local request_amount = item_data.count
+        for i = 1, prototype.get_inventory_size(defines.inventory.car_trunk, entity.quality) do
+          if inventory[i] == item_data.item or not inventory[i] then
+            local requested = add_request_to_entity(entity, {
+              entity = entity,
+              slot = i,
+              inventory = defines.inventory.car_trunk,
+              item = item_data.item,
+              count = request_amount
+            })
+            requested_items = requested_items + requested
+            request_amount = request_amount - requested
+            if request_amount == 0 then
+              goto continue
+            end
+          end
+        end
+        goto continue
+      elseif not ghost and type == "container" then
+        valid_entities = valid_entities + 1
+        local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
+        local inventory = {}
+        if plan then
+          for _, request in pairs(plan) do
+            for _, inv in pairs(request.items.in_inventory or {}) do
+              ---@cast inv InventoryPosition
+              if inv.inventory == defines.inventory.chest then
+                inventory[inv.stack + 1] = request.id.name
+              end
+            end
+          end
+        end
+        local request_amount = item_data.count
+        for i = 1, #cargo_inventory do
+          local stack = cargo_inventory[i] --[[@as LuaItemStack]]
+          inventory[i] = inventory[i] or stack.valid_for_read and stack.name or nil
+          if inventory[i] == item_data.item or not inventory[i] then
+            local requested = add_request_to_entity(entity, {
+              entity = entity,
+              slot = i,
+              inventory = defines.inventory.chest,
+              item = item_data.item,
+              count = request_amount
+            })
+            requested_items = requested_items + requested
+            request_amount = request_amount - requested
+            if request_amount == 0 then
+              goto continue
+            end
+          end
+        end
+        goto continue
+      elseif ghost and type == "container" then
+        valid_entities = valid_entities + 1
+        local plan = entity.insert_plan
+        local inventory = {}
+        if plan then
+          for _, request in pairs(plan) do
+            for _, inv in pairs(request.items.in_inventory or {}) do
+              ---@cast inv InventoryPosition
+              if inv.inventory == defines.inventory.chest then
+                inventory[inv.stack + 1] = request.id.name
+              end
+            end
+          end
+        end
+        local request_amount = item_data.count
+        for i = 1, prototype.get_inventory_size(defines.inventory.chest, entity.quality) do
+          if inventory[i] == item_data.item or not inventory[i] then
+            local requested = add_request_to_entity(entity, {
+              entity = entity,
+              slot = i,
+              inventory = defines.inventory.chest,
+              item = item_data.item,
+              count = request_amount
+            })
+            requested_items = requested_items + requested
+            request_amount = request_amount - requested
+            if request_amount == 0 then
+              goto continue
+            end
+          end
+        end
+        goto continue
       end
     end
     ::continue::

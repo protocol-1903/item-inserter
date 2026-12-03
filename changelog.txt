@@ -2,16 +2,19 @@
 Version: 1.1.1
 Date: ????
   Features:
-    - Added support for ammo turrets and ammo turret ghosts. Resolves https://github.com/protocol-1903/bugreports/issues/268
-    - Added support for artillery turrets and artillery turret ghosts
-    - Added support for artillery wagons and artillery wagon ghosts
-    - Added support for modules
-    - Added support for fusion reactors
-    - Added support for locomotive fuel
-    - Added flying text feedback after requesting items, to diagnose what happened
-    - Added support for ghost fuel requests
-  Changes:
     - Target selection is now a dropdown between general, fuel, modules, and ammo
+    - Added support for modules
+    - Added support for ammo turrets. Resolves https://github.com/protocol-1903/bugreports/issues/268
+    - Added support for artillery turrets
+    - Added support for artillery wagons
+    - Added support for fusion reactors. Resolves https://github.com/protocol-1903/bugreports/issues/267
+    - Added support for locomotives
+    - Added support for ghost fuel requests
+    - Added support for cars
+    - Added support for spidertrons
+    - Added support for chests
+    - Added flying text feedback after requesting items, to diagnose what happened
+  Changes:
     - Item requests will only be created up to the stack size of the item. Overrequested items will flow into other slots when possible
   Bugfixes:
     - Fixed fuel insertion not working on 2.1.20+

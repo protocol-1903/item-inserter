@@ -23,6 +23,9 @@ local filter = {
   "locomotive",
   "reactor",
   "fusion-reactor",
+  "container",
+  "car",
+  "spider-vehicle"
 }
 
 data:extend{
