@@ -339,15 +339,10 @@ end
 
 -- todo:
 -- ghosts (yay...)
--- lab
 -- roboport
 -- right click remove requests?
 -- quality?
 -- profit????
-
--- insertion options:
--- general (labs) (i/o)
--- cargo (rocket silo cargo)
 
 script.on_event(defines.events.on_player_selected_area, function (event)
   if event.item ~= "item-inserter-tool" then return end
@@ -412,6 +407,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
     local prototype = ghost and entity.ghost_prototype or entity.prototype
     local type = ghost and entity.ghost_type or entity.type
 
+    local lab_inventory = type == "lab" and entity.get_inventory(defines.inventory.lab_input)
     local crafter_input = (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and entity.get_inventory(defines.inventory.crafter_input)
     local crafter_output = (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and entity.get_inventory(defines.inventory.crafter_output)
     local fuel_inventory = prototype.burner_prototype and entity.get_inventory(defines.inventory.fuel)
@@ -655,6 +651,20 @@ script.on_event(defines.events.on_player_selected_area, function (event)
 
       elseif ghost and type == "furnace" then
         -- TODO
+      elseif type == "lab" then
+        valid_entities = valid_entities + 1
+        for i, input in pairs(prototype.lab_inputs or {} --[[@as string[] ]]) do
+          if input == item_data.item then
+            requested_items = requested_items + add_request_to_entity(entity, {
+              entity = entity,
+              slot = i,
+              inventory = defines.inventory.lab_input,
+              item = item_data.item,
+              count = item_data.count
+            })
+            goto continue
+          end
+        end
       end
     elseif insert_target == "general" and not item_data.item then
       if entity.type == "assembling-machine" and entity.get_recipe() then
