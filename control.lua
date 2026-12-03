@@ -353,7 +353,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
     player.create_local_flying_text{
       create_at_cursor = true,
       text = not item_data.item and {"notification.no-item-selected"} or
-        {(insert_target == "modules" and "inventory-restriction.cant-be-module" or "inventory-restriction.cant-be-burned"), {"item-name." .. item_data.item}}
+        {(insert_target == "modules" and "inventory-restriction.cant-be-module" or insert_target == "fuel" and "inventory-restriction.cant-be-burned" or "inventory-restriction.cant-be-used-as-ammo"), prototypes.item[item_data.item].localised_name}
     }
     return
   end
