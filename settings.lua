@@ -26,7 +26,8 @@ data:extend{
     allowed_values = {
       "general",
       "fuel",
-      "modules"
+      "modules",
+      "ammo"
     }
   },
 }
