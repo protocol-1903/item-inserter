@@ -395,7 +395,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
 
     local crafter_input = (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and entity.get_inventory(defines.inventory.crafter_input)
     local crafter_output = (type == "assembling-machine" or type == "furnace" or type == "rocket-silo") and entity.get_inventory(defines.inventory.crafter_output)
-    local turret_inventory = (type == "ammo-turret" or type == "artillery-turret") and entity.get_inventory(defines.inventory.turret_ammo)
+    local turret_inventory = (type == "ammo-turret" or type == "artillery-turret" or type == "artillery-wagon") and entity.get_inventory(defines.inventory.turret_ammo)
     local fuel_inventory = prototype.burner_prototype and entity.get_inventory(defines.inventory.fuel)
     local module_inventory = type == "beacon" and entity.get_inventory(defines.inventory.beacon_modules) or
       type == "mining-drill" and entity.get_inventory(defines.inventory.mining_drill_modules) or
@@ -818,6 +818,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
         end
       end
     elseif insert_target == "ammo" then
+      ---@cast item_data.item -?
       local item = prototypes.item[item_data.item]
       if not ghost and type == "ammo-turret" and turret_inventory then
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
@@ -893,7 +894,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             goto continue
           end
         end
-      elseif not ghost and type == "artillery-turret" then
+      elseif not ghost and (type == "artillery-turret" or type == "artillery-wagon") then
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
             valid_entities = valid_entities + 1
@@ -931,7 +932,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             goto continue
           end
         end
-      elseif ghost and type == "artillery-turret" then
+      elseif ghost and (type == "artillery-turret" or type == "artillery-wagon") then
         for _, category in pairs(prototype.attack_parameters.ammo_categories --[[@as string[] ]]) do
           if item.ammo_category and item.ammo_category.name == category then
             valid_entities = valid_entities + 1
@@ -967,10 +968,10 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             goto continue
           end
         end
-      elseif not ghost and type == "artillery-wagon" then
-        -- TODO
-      elseif ghost and type == "artillery-wagon" then
-        -- TODO
+      -- elseif not ghost and type == "artillery-wagon" then
+      --   -- TODO
+      -- elseif ghost and type == "artillery-wagon" then
+      --   -- TODO
       end
     end
     ::continue::
