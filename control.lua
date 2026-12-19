@@ -17,7 +17,7 @@ local setting_to_int = {
   fuel = 2,
   modules = 3,
   ammo = 4,
-  cargo = 5
+  cargo = 5,
 }
 
 local int_to_setting = {
@@ -25,158 +25,158 @@ local int_to_setting = {
   "fuel",
   "modules",
   "ammo",
-  "cargo"
+  "cargo",
 }
 
 local function create_gui(player_index)
   local player = game.get_player(player_index) ---@cast player -?
 
-  local item_data = storage[player_index] or {count = 0}
+  local item_data = storage[player_index] or { count = 0 }
   storage[player_index] = item_data
   local insertion_target = player.mod_settings["item-insertion-targets"].value
 
   player.opened = glib.add(player.gui.screen, {
-    args = {type = "frame", name = "item-inserter-gui", direction = "vertical"},
-    elem_mods = {auto_center = true},
+    args = { type = "frame", name = "item-inserter-gui", direction = "vertical" },
+    elem_mods = { auto_center = true },
     _closed = handlers.confirm,
     {
-      args = {type = "flow"},
-      style_mods = {horizontal_spacing = 8},
+      args = { type = "flow" },
+      style_mods = { horizontal_spacing = 8 },
       drag_target = "item-inserter-gui",
       {
-        args = {type = "label", caption = {"item-inserter-gui.title"}, style = "frame_title"},
-        style_mods = {top_margin = -3, bottom_margin = 3},
+        args = { type = "label", caption = { "item-inserter-gui.title" }, style = "frame_title" },
+        style_mods = { top_margin = -3, bottom_margin = 3 },
         drag_target = "item-inserter-gui",
       },
       {
-        args = {type = "empty-widget", style = "draggable_space_header"},
-        style_mods = {right_margin = 4, horizontally_stretchable = true, height = 24},
+        args = { type = "empty-widget", style = "draggable_space_header" },
+        style_mods = { right_margin = 4, horizontally_stretchable = true, height = 24 },
         drag_target = "item-inserter-gui",
       },
       {
-        args = {type = "sprite-button", style = "close_button", sprite = "utility/close"},
-        _click = handlers.close
+        args = { type = "sprite-button", style = "close_button", sprite = "utility/close" },
+        _click = handlers.close,
       },
     },
     {
-      args = {type = "frame", name = "main", style = "inside_shallow_frame_with_padding", direction = "vertical"},
+      args = { type = "frame", name = "main", style = "inside_shallow_frame_with_padding", direction = "vertical" },
       {
-        args = {type = "flow", name = "sub", direction = "vertical"},
-        style_mods = {vertical_spacing = 8},
+        args = { type = "flow", name = "sub", direction = "vertical" },
+        style_mods = { vertical_spacing = 8 },
         {
-          args = {type = "flow"},
-          style_mods = {vertical_align = "center"},
+          args = { type = "flow" },
+          style_mods = { vertical_align = "center" },
           {
-            args = {type = "choose-elem-button", name = "item", elem_type = "item", item = item_data.item, tooltip = {"item-inserter-gui.item-tooltip"}},
-            _elem_changed = handlers.update_selection
+            args = { type = "choose-elem-button", name = "item", elem_type = "item", item = item_data.item, tooltip = { "item-inserter-gui.item-tooltip" } },
+            _elem_changed = handlers.update_selection,
           },
           {
-            args = {type = "textfield", name = "count", numeric = true, text = item_data.count, tooltip = {"item-inserter-gui.count-tooltip"}},
-            style_mods = {natural_width = 60, width = 60},
-            _text_changed = handlers.update_selection
+            args = { type = "textfield", name = "count", numeric = true, text = item_data.count, tooltip = { "item-inserter-gui.count-tooltip" } },
+            style_mods = { natural_width = 60, width = 60 },
+            _text_changed = handlers.update_selection,
           },
           {
-            args = {type = "label", caption = "[img=info]", tooltip = {"item-inserter-gui.no-selected-item-tooltip"}}
+            args = { type = "label", caption = "[img=info]", tooltip = { "item-inserter-gui.no-selected-item-tooltip" } },
           },
         },
         {
           args = {
             type = "checkbox",
             name = "insert-into-furnace-output",
-            caption = {"item-inserter-gui.insert-into-furnace-output"},
+            caption = { "item-inserter-gui.insert-into-furnace-output" },
             state = player.mod_settings["insert-into-furnace-output"].value,
           },
-          _checked_state_changed = handlers.update_settings
+          _checked_state_changed = handlers.update_settings,
         },
         {
           args = {
             type = "checkbox",
             name = "furnace-input-priority",
-            caption = {"", {"item-inserter-gui.furnace-input-priority"}, " [img=info]"},
+            caption = { "", { "item-inserter-gui.furnace-input-priority" }, " [img=info]" },
             state = player.mod_settings["furnace-input-priority"].value,
-            tooltip = {"item-inserter-gui.furnace-input-priority-tooltip"},
+            tooltip = { "item-inserter-gui.furnace-input-priority-tooltip" },
             enabled = player.mod_settings["insert-into-furnace-output"].value,
           },
-          _checked_state_changed = handlers.update_settings
+          _checked_state_changed = handlers.update_settings,
         },
         {
-          args = {type = "flow"},
-          style_mods = {vertical_align = "center"},
+          args = { type = "flow" },
+          style_mods = { vertical_align = "center" },
           {
-            args = {type = "label", caption = {"", {"mod-setting-name.item-insertion-targets"}, " [img=info]"}, tooltip = {"item-inserter-gui.item-insertion-targets-tooltip"}}
+            args = { type = "label", caption = { "", { "mod-setting-name.item-insertion-targets" }, " [img=info]" }, tooltip = { "item-inserter-gui.item-insertion-targets-tooltip" } },
           },
           {
             args = {
               type = "drop-down",
               name = "item-insertion-targets",
               items = {
-                {"string-mod-setting.item-insertion-targets-general"},
-                {"string-mod-setting.item-insertion-targets-fuel"},
-                {"string-mod-setting.item-insertion-targets-modules"},
-                {"string-mod-setting.item-insertion-targets-ammo"},
-                {"string-mod-setting.item-insertion-targets-cargo"},
-                },
+                { "string-mod-setting.item-insertion-targets-general" },
+                { "string-mod-setting.item-insertion-targets-fuel" },
+                { "string-mod-setting.item-insertion-targets-modules" },
+                { "string-mod-setting.item-insertion-targets-ammo" },
+                { "string-mod-setting.item-insertion-targets-cargo" },
+              },
               selected_index = setting_to_int[insertion_target],
-              tooltip = {"item-inserter-gui.item-insertion-targets-tooltip"},
+              tooltip = { "item-inserter-gui.item-insertion-targets-tooltip" },
             },
-            _selection_state_changed = handlers.update_settings
-          }
+            _selection_state_changed = handlers.update_settings,
+          },
         },
       },
     },
     {
-      args = {type = "flow", style = "dialog_buttons_horizontal_flow"},
+      args = { type = "flow", style = "dialog_buttons_horizontal_flow" },
       {
-        args = {type = "empty-widget", style = "draggable_space"},
-        style_mods = {horizontally_stretchable = true, vertically_stretchable = true},
+        args = { type = "empty-widget", style = "draggable_space" },
+        style_mods = { horizontally_stretchable = true, vertically_stretchable = true },
         drag_target = "item-inserter-gui",
       },
       {
-        args = {type = "button", name = "confirm", caption = {"gui.confirm"}, style = "confirm_button"},
-        _click = handlers.confirm
+        args = { type = "button", name = "confirm", caption = { "gui.confirm" }, style = "confirm_button" },
+        _click = handlers.confirm,
       },
     },
   })
 end
 
 ---@param event EventData.on_gui_click
-handlers.close = function (event)
+handlers.close = function(event)
   local player = game.get_player(event.player_index) ---@cast player -?
   player.gui.screen["item-inserter-gui"].destroy()
 end
 
 ---@param event EventData.on_gui_click|EventData.on_gui_closed
-handlers.confirm = function (event)
+handlers.confirm = function(event)
   local player = game.get_player(event.player_index) ---@cast player -?
   player.gui.screen["item-inserter-gui"].destroy()
   player.clear_cursor()
-  player.cursor_stack.set_stack("item-inserter-tool")
+  player.cursor_stack.set_stack "item-inserter-tool"
 end
 
 ---@param event EventData.on_gui_checked_state_changed|EventData.on_gui_selection_state_changed
-handlers.update_settings = function (event)
+handlers.update_settings = function(event)
   local player = game.get_player(event.player_index) ---@cast player -?
   if event.element.type == "checkbox" then
-    player.mod_settings[event.element.name] = {value = event.element.state}
+    player.mod_settings[event.element.name] = { value = event.element.state }
     local gui = player.gui.screen["item-inserter-gui"]
     gui.main.sub["furnace-input-priority"].enabled = player.mod_settings["insert-into-furnace-output"].value --[[@as boolean]]
   elseif event.element.type == "drop-down" then
     player.mod_settings["item-insertion-targets"] = {
-      value = int_to_setting[event.element.selected_index or 1] or "general"
+      value = int_to_setting[event.element.selected_index or 1] or "general",
     }
   end
 end
 
 
 ---@param event EventData.on_gui_elem_changed|EventData.on_gui_text_changed
-handlers.update_selection = function (event)
+handlers.update_selection = function(event)
   local player = game.get_player(event.player_index) ---@cast player -?
   storage[event.player_index][event.element.name] = event.element.type == "textfield" and (tonumber(event.element.text) or 0) or event.element.elem_value
 end
 
 glib.register_handlers(handlers)
 
-script.on_configuration_changed(function ()
+script.on_configuration_changed(function()
   for _, player in pairs(game.players) do
     local gui = player.gui.screen["item-inserter-gui"]
     if gui then gui.destroy() end
@@ -184,11 +184,11 @@ script.on_configuration_changed(function ()
 end)
 
 ---@param event EventData.CustomInputEvent
-script.on_event("item-inserter-shortcut", function (event)
+script.on_event("item-inserter-shortcut", function(event)
   local player = game.get_player(event.player_index) ---@cast player -?
   if not player.cursor_stack or not player.cursor_stack.valid_for_read or player.cursor_stack.name ~= "item-inserter-tool" then
     player.clear_cursor()
-    player.cursor_stack.set_stack("item-inserter-tool")
+    player.cursor_stack.set_stack "item-inserter-tool"
   elseif not player.gui.screen["item-inserter-gui"] then
     player.clear_cursor()
     create_gui(event.player_index)
@@ -196,12 +196,12 @@ script.on_event("item-inserter-shortcut", function (event)
 end)
 
 ---@param event EventData.on_lua_shortcut
-script.on_event(defines.events.on_lua_shortcut, function (event)
+script.on_event(defines.events.on_lua_shortcut, function(event)
   if event.prototype_name ~= "item-inserter-shortcut" then return end
   local player = game.get_player(event.player_index) ---@cast player -?
   if not player.cursor_stack or not player.cursor_stack.valid_for_read or player.cursor_stack.name ~= "item-inserter-tool" then
     player.clear_cursor()
-    player.cursor_stack.set_stack("item-inserter-tool")
+    player.cursor_stack.set_stack "item-inserter-tool"
   elseif not player.gui.screen["item-inserter-gui"] then
     player.clear_cursor()
     create_gui(event.player_index)
@@ -228,39 +228,41 @@ local function add_request_to_entity(entity, request, stack_size)
               goto continue
             end
           end
-          plan.items.in_inventory[#plan.items.in_inventory+1] = {
+          plan.items.in_inventory[#plan.items.in_inventory + 1] = {
             inventory = request.inventory,
             stack = request.slot - 1,
-            count = request_amt
+            count = request_amt,
           }
           goto continue
         end
       end
-      insert_plan[#insert_plan+1] = {
+      insert_plan[#insert_plan + 1] = {
         id = { name = request.item, quality = request.quality },
-        items = { in_inventory = {{
-          inventory = request.inventory,
-          stack = request.slot - 1,
-          count = request_amt
-        }}}
+        items = {
+          in_inventory = { {
+            inventory = request.inventory,
+            stack = request.slot - 1,
+            count = request_amt,
+          } },
+        },
       }
       ::continue::
       proxy.insert_plan = insert_plan
       return request_amt
     else
-      entity.surface.create_entity{
+      entity.surface.create_entity {
         name = "item-request-proxy",
         position = entity.position,
         force = entity.force,
         target = entity,
-        modules = {{
+        modules = { {
           id = { name = request.item, quality = request.quality },
-          items = { in_inventory = {{
+          items = { in_inventory = { {
             inventory = request.inventory,
             stack = request.slot - 1,
-            count = request_amt
-          }}}
-        }}
+            count = request_amt,
+          } } },
+        } },
       }
       return request_amt
     end
@@ -279,18 +281,20 @@ local function add_request_to_entity(entity, request, stack_size)
         plan.items.in_inventory[#plan.items.in_inventory + 1] = {
           inventory = request.inventory,
           stack = request.slot - 1,
-          count = request_amt
+          count = request_amt,
         }
         goto continue
       end
     end
-    insert_plan[#insert_plan+1] = {
+    insert_plan[#insert_plan + 1] = {
       id = { name = request.item, quality = request.quality },
-      items = { in_inventory = {{
-        inventory = request.inventory,
-        stack = request.slot - 1,
-        count = request_amt
-      }}}
+      items = {
+        in_inventory = { {
+          inventory = request.inventory,
+          stack = request.slot - 1,
+          count = request_amt,
+        } },
+      },
     }
     ::continue::
     entity.insert_plan = insert_plan
@@ -299,7 +303,7 @@ local function add_request_to_entity(entity, request, stack_size)
 end
 
 ---@type {[data.RecipeCategoryID]: {[data.ItemID]: LuaRecipePrototype[]}}
-local recipes_by_products_by_category = {} -- a list of all items that can be crafted by this category
+local recipes_by_products_by_category = {}    -- a list of all items that can be crafted by this category
 ---@type {[data.RecipeCategoryID]: {[data.ItemID]: RecipeID}}
 local recipes_by_ingredients_by_category = {} -- a list of all items that can used to craft by this category
 
@@ -313,7 +317,7 @@ for _, recipe in pairs(prototypes.recipe) do
     for _, product in pairs(recipe.products) do
       if product.type == "item" then
         recipes_by_products_by_category[category][product.name] = recipes_by_products_by_category[category][product.name] or {}
-        recipes_by_products_by_category[category][product.name][#recipes_by_products_by_category[category][product.name]+1] = recipe
+        recipes_by_products_by_category[category][product.name][#recipes_by_products_by_category[category][product.name] + 1] = recipe
       end
     end
     for _, ingredient in pairs(recipe.ingredients) do
@@ -344,7 +348,7 @@ end
 -- quality?
 -- profit????
 
-script.on_event(defines.events.on_player_selected_area, function (event)
+script.on_event(defines.events.on_player_selected_area, function(event)
   if event.item ~= "item-inserter-tool" then return end
 
   local player = game.get_player(event.player_index) --[[@cast player -?]]
@@ -357,17 +361,17 @@ script.on_event(defines.events.on_player_selected_area, function (event)
     and not (insert_target == "fuel" and item_data.item and prototypes.item[item_data.item].fuel_categories)
     and not (insert_target == "ammo" and item_data.item and prototypes.item[item_data.item].ammo_category)
     and insert_target ~= "general" and insert_target ~= "cargo" then
-    player.create_local_flying_text{
+    player.create_local_flying_text {
       create_at_cursor = true,
-      text = not item_data.item and {"notification.no-item-selected"} or
+      text = not item_data.item and { "notification.no-item-selected" } or
         {
           (
             insert_target == "modules" and "inventory-restriction.cant-be-module" or
             insert_target == "fuel" and "inventory-restriction.cant-be-burned" or
             "inventory-restriction.cant-be-used-as-ammo"
           ),
-          prototypes.item[item_data.item].localised_name
-        }
+          prototypes.item[item_data.item].localised_name,
+        },
     }
     return
   end
@@ -431,7 +435,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.crafter_input,
               item = item_data.item,
-              count = item_data.count
+              count = item_data.count,
             })
           end
         end
@@ -442,7 +446,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.crafter_output,
               item = item_data.item,
-              count = item_data.count
+              count = item_data.count,
             })
           end
         end
@@ -463,7 +467,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = 1,
                   inventory = defines.inventory.crafter_input,
                   item = item_data.item,
-                  count = item_data.count
+                  count = item_data.count,
                 })
                 return true
               end
@@ -499,7 +503,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                     elseif product.fluidbox_index <= entity.fluids_count then
                       -- might be the right fluid in the wrong fluidbox
                       local fluidboxes = entity.get_fluid_box_prototype(product.fluidbox_index)
-                      for _, fluidbox in pairs(_G.type(fluidboxes) == "userdata" and fluidboxes or {fluidboxes}) do
+                      for _, fluidbox in pairs(_G.type(fluidboxes) == "userdata" and fluidboxes or { fluidboxes }) do
                         ---@cast fluidbox LuaFluidBoxPrototype
                         if fluidbox.production_type ~= "output" then
                           goto skip
@@ -513,7 +517,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = 1,
                   inventory = defines.inventory.crafter_input,
                   item = item_data.item,
-                  count = item_data.count
+                  count = item_data.count,
                 })
                 do return true end
                 ::skip::
@@ -539,7 +543,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = i,
                   inventory = defines.inventory.crafter_output,
                   item = item_data.item,
-                  count = item_data.count
+                  count = item_data.count,
                 })
                 goto continue
               end
@@ -568,7 +572,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                         end
                       end
                     else
-                      ---@cast ingredient Ingredient.fluid  
+                      ---@cast ingredient Ingredient.fluid
                       ---@cast ingredient.fluidbox_index -?
                       if ingredient.fluidbox_index > entity.fluids_count or (entity.get_fluid(ingredient.fluidbox_index) and entity.get_fluid(ingredient.fluidbox_index).name ~= ingredient.name) then
                         goto skip
@@ -607,7 +611,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                       elseif product.fluidbox_index <= entity.fluids_count then
                         -- might be the right fluid in the wrong fluidbox
                         local fluidboxes = entity.get_fluid_box_prototype(product.fluidbox_index)
-                        for _, fluidbox in pairs(_G.type(fluidboxes) == "userdata" and fluidboxes or {fluidboxes}) do
+                        for _, fluidbox in pairs(_G.type(fluidboxes) == "userdata" and fluidboxes or { fluidboxes }) do
                           ---@cast fluidbox LuaFluidBoxPrototype
                           if fluidbox.production_type ~= "output" then
                             goto skip
@@ -625,7 +629,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                         slot = i,
                         inventory = defines.inventory.crafter_output,
                         item = item_data.item,
-                        count = request_amount
+                        count = request_amount,
                       })
                       requested_items = requested_items + requested
                       request_amount = request_amount - requested
@@ -660,7 +664,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.lab_input,
               item = item_data.item,
-              count = item_data.count
+              count = item_data.count,
             })
             goto continue
           end
@@ -678,7 +682,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.crafter_input,
               item = ingredient.name,
-              count = item_data.count * ingredient.amount --[[@as int]]
+              count = item_data.count * ingredient.amount, --[[@as int]]
             })
             i = i + 1
           end
@@ -689,9 +693,9 @@ script.on_event(defines.events.on_player_selected_area, function (event)
       local item = prototypes.item[item_data.item]
       local valid
       for _, category in pairs(item.fuel_categories --[[@as string[] ]]) do
-          if prototype.burner_prototype.fuel_categories[category] then
-            valid = true
-            break
+        if prototype.burner_prototype.fuel_categories[category] then
+          valid = true
+          break
         end
       end
       if valid and ghost then
@@ -718,7 +722,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.fuel,
               item = item_data.item,
-              count = request_amount
+              count = request_amount,
             })
             requested_items = requested_items + requested
             request_amount = request_amount - requested
@@ -753,7 +757,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.fuel,
               item = item_data.item,
-              count = request_amount
+              count = request_amount,
             })
             requested_items = requested_items + requested
             request_amount = request_amount - requested
@@ -804,7 +808,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = inventory_index,
               item = item_data.item,
-              count = request_amount
+              count = request_amount,
             }, 1)
             requested_items = requested_items + requested
             request_amount = request_amount - requested
@@ -813,7 +817,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
             end
           end
         end
-      elseif module_inventory and inventory_index and module_inventory.name--[[@as string]]:find("module") then
+      elseif module_inventory and inventory_index and module_inventory.name --[[@as string]]:find "module" then
         valid_entities = valid_entities + 1
         local plan = entity.item_request_proxy and entity.item_request_proxy.insert_plan
         local inventory = {}
@@ -837,7 +841,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = inventory_index,
               item = item_data.item,
-              count = request_amount
+              count = request_amount,
             }, 1)
             requested_items = requested_items + requested
             request_amount = request_amount - requested
@@ -876,7 +880,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = i,
                   inventory = defines.inventory.turret_ammo,
                   item = item_data.item,
-                  count = request_amount
+                  count = request_amount,
                 })
                 requested_items = requested_items + requested
                 request_amount = request_amount - requested
@@ -912,7 +916,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = i,
                   inventory = defines.inventory.turret_ammo,
                   item = item_data.item,
-                  count = request_amount
+                  count = request_amount,
                 })
                 requested_items = requested_items + requested
                 request_amount = request_amount - requested
@@ -950,7 +954,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = i,
                   inventory = defines.inventory.artillery_turret_ammo,
                   item = item_data.item,
-                  count = request_amount
+                  count = request_amount,
                 }, prototype.ammo_stack_limit)
                 requested_items = requested_items + requested
                 request_amount = request_amount - requested
@@ -986,7 +990,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                   slot = i,
                   inventory = defines.inventory.artillery_turret_ammo,
                   item = item_data.item,
-                  count = request_amount
+                  count = request_amount,
                 }, prototype.ammo_stack_limit)
                 requested_items = requested_items + requested
                 request_amount = request_amount - requested
@@ -1025,7 +1029,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                     slot = i,
                     inventory = defines.inventory.car_ammo,
                     item = item_data.item,
-                    count = request_amount
+                    count = request_amount,
                   })
                   requested_items = requested_items + requested
                   request_amount = request_amount - requested
@@ -1064,7 +1068,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                     slot = i,
                     inventory = defines.inventory.car_ammo,
                     item = item_data.item,
-                    count = request_amount
+                    count = request_amount,
                   })
                   requested_items = requested_items + requested
                   request_amount = request_amount - requested
@@ -1105,7 +1109,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                     slot = i,
                     inventory = defines.inventory.spider_ammo,
                     item = item_data.item,
-                    count = request_amount
+                    count = request_amount,
                   })
                   requested_items = requested_items + requested
                   request_amount = request_amount - requested
@@ -1144,7 +1148,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
                     slot = i,
                     inventory = defines.inventory.spider_ammo,
                     item = item_data.item,
-                    count = request_amount
+                    count = request_amount,
                   })
                   requested_items = requested_items + requested
                   request_amount = request_amount - requested
@@ -1186,7 +1190,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.car_trunk,
               item = item_data.item,
-              count = request_amount
+              count = request_amount,
             })
             requested_items = requested_items + requested
             request_amount = request_amount - requested
@@ -1218,7 +1222,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.car_trunk,
               item = item_data.item,
-              count = request_amount
+              count = request_amount,
             })
             requested_items = requested_items + requested
             request_amount = request_amount - requested
@@ -1252,7 +1256,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.chest,
               item = item_data.item,
-              count = request_amount
+              count = request_amount,
             })
             requested_items = requested_items + requested
             request_amount = request_amount - requested
@@ -1284,7 +1288,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.chest,
               item = item_data.item,
-              count = request_amount
+              count = request_amount,
             })
             requested_items = requested_items + requested
             request_amount = request_amount - requested
@@ -1320,7 +1324,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.rocket_silo_rocket,
               item = item_data.item,
-              count = request_amount
+              count = request_amount,
             })
             requested_items = requested_items + requested
             request_amount = request_amount - requested
@@ -1354,7 +1358,7 @@ script.on_event(defines.events.on_player_selected_area, function (event)
               slot = i,
               inventory = defines.inventory.rocket_silo_rocket,
               item = item_data.item,
-              count = request_amount
+              count = request_amount,
             })
             requested_items = requested_items + requested
             request_amount = request_amount - requested
@@ -1370,22 +1374,22 @@ script.on_event(defines.events.on_player_selected_area, function (event)
   end
 
   if valid_entities == 0 then
-    player.create_local_flying_text{
+    player.create_local_flying_text {
       create_at_cursor = true,
-      text = {"notification.no-valid-entities-selected"}
+      text = { "notification.no-valid-entities-selected" },
     }
     return
   end
 
   if requested_items == 0 then
-    player.create_local_flying_text{
+    player.create_local_flying_text {
       create_at_cursor = true,
-      text = {"notification.no-items-requested"}
+      text = { "notification.no-items-requested" },
     }
   else
-    player.create_local_flying_text{
+    player.create_local_flying_text {
       create_at_cursor = true,
-      text = {"notification.requested-n-items", requested_items}
+      text = { "notification.requested-n-items", requested_items },
     }
   end
 end)

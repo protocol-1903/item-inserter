@@ -25,42 +25,42 @@ local filter = {
   "fusion-reactor",
   "container",
   "car",
-  "spider-vehicle"
+  "spider-vehicle",
 }
 
-data:extend{
+data:extend {
   {
     type = "selection-tool",
     name = "item-inserter-tool",
     select = {
-      border_color = {0, 0.8, 0, 1},
+      border_color = { 0, 0.8, 0, 1 },
       cursor_box_type = "entity",
       entity_type_filters = filter,
       mode = {
         "any-entity",
         "same-force",
-        "entity-ghost"
-      }
+        "entity-ghost",
+      },
     },
     alt_select = {
-      border_color = {0, 0.8, 0, 1},
+      border_color = { 0, 0.8, 0, 1 },
       cursor_box_type = "entity",
       entity_type_filters = filter,
       mode = {
         "any-entity",
         "same-force",
-        "entity-ghost"
-      }
+        "entity-ghost",
+      },
     },
     stack_size = 1,
     icon = "__item-inserter__/selection-tool.png",
-    flags = { "only-in-cursor", "not-stackable", "spawnable" }
+    flags = { "only-in-cursor", "not-stackable", "spawnable" },
   },
   {
     type = "custom-input",
     name = "item-inserter-shortcut",
     key_sequence = "ALT + P",
-    action = "lua"
+    action = "lua",
   },
   {
     type = "shortcut",
@@ -69,8 +69,8 @@ data:extend{
     small_icon = "__item-inserter__/selection-tool.png",
     style = "green",
     action = "lua",
-    associated_control_input = "item-inserter-shortcut"
-  }
+    associated_control_input = "item-inserter-shortcut",
+  },
 }
 
 -- uncomment to generate a new thumbnail

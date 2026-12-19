@@ -5,7 +5,7 @@
 -- See LICENSE for complete terms.
 -- ============================================================================
 
-data:extend{
+data:extend {
   {
     type = "bool-setting",
     name = "insert-into-furnace-output",
@@ -28,7 +28,7 @@ data:extend{
       "fuel",
       "modules",
       "ammo",
-      "cargo"
-    }
+      "cargo",
+    },
   },
 }
